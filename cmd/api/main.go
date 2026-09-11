@@ -2,27 +2,14 @@ package main
 
 import (
 	"github.com/gin-gonic/gin"
+	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
-	"microservicio-peliculas/internal/models"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 	"os"
 )
 
 func main() {
-	// Configurar base de datos simple
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		dbURL = "postgres://user:password@localhost:5432/movies?sslmode=disable"
-	}
-
-	db, err := gorm.Open(postgres.Open(dbURL), &gorm.Config{})
-	if err != nil {
-		panic("fallo al conectar a la base de datos")
-	}
-
-	// AutoMigrate modelos
-	db.AutoMigrate(&models.User{}, &models.Favorite{})
+	// Inicializar configuración y DB
+	config.Init()
 
 	// Router Gin
 	r := gin.Default()

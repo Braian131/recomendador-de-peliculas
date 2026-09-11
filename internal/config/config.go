@@ -6,19 +6,21 @@ import (
 	"os"
 )
 
-func godotenvLoad() {
-	// Intento simple de cargar .env
-}
+var DB *gorm.DB
 
-func GetDB() *gorm.DB {
+func Init() {
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		dbURL = "postgres://user:password@localhost:5432/movies?sslmode=disable"
 	}
-	
-	db, err := gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+
+	var err error
+	DB, err = gorm.Open(postgres.Open(dbURL), &gorm.Config{})
 	if err != nil {
-		return nil
+		panic("fallo al conectar a la base de datos: " + err.Error())
 	}
-	return db
+}
+
+func GetDB() *gorm.DB {
+	return DB
 }

@@ -4,7 +4,15 @@ import (
 	"net/http"
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/models"
+	"microservicio-peliculas/internal/config"
 )
+
+func getDB() *gorm.DB {
+	if config.GetDB() != nil {
+		return config.GetDB()
+	}
+	return nil
+}
 
 // POST /users/register: Recibe username y password, hashea y guarda usuario
 func Register(c *gin.Context) {
@@ -28,11 +36,12 @@ func Register(c *gin.Context) {
 	}
 
 	// Verificar username único
-	if dbInstance == nil {
+	db := getDB()
+	if db == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
 		return
 	}
-	if err := dbInstance.First(&models.User{}, "username = ?", input.Username).Error; err == nil {
+	if err := db.First(&models.User{}, "username = ?", input.Username).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "username ya existe"})
 		return
 	}
@@ -45,7 +54,7 @@ func Register(c *gin.Context) {
 		PasswordHash:   hashedPassword,
 	}
 
-	dbInstance.Create(&user)
+	db.Create(&user)
 
 	c.JSON(http.StatusCreated, gin.H{
 		"username": user.Username,
@@ -62,8 +71,9 @@ func ListFavorites(c *gin.Context) {
 	}
 
 	var favorites []models.Favorite
-	if dbInstance != nil {
-		dbInstance.Where("user_id = ?", userID).Find(&favorites)
+	db := getDB()
+	if db != nil {
+		db.Where("user_id = ?", userID).Find(&favorites)
 	}
 
 	c.JSON(http.StatusOK, favorites)
@@ -84,18 +94,19 @@ func CreateFavorite(c *gin.Context) {
 
 	// Validar que usuario existe por UserID
 	var user models.User
-	if dbInstance == nil {
+	db := getDB()
+	if db == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
 		return
 	}
-	if err := dbInstance.First(&user, "id = ?", input.UserID).Error; err != nil {
+	if err := db.First(&user, "id = ?", input.UserID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return
 	}
 
 	// Verificar si ya es favorito
 	var existingFavorite models.Favorite
-	if err := dbInstance.First(&existingFavorite, "user_id = ? AND movie_title = ?", input.UserID, input.MovieTitle).Error; err == nil {
+	if err := db.First(&existingFavorite, "user_id = ? AND movie_title = ?", input.UserID, input.MovieTitle).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "esta película ya está en favoritos"})
 		return
 	}
@@ -106,6 +117,6 @@ func CreateFavorite(c *gin.Context) {
 		TMDBID:     input.TMDBID,
 	}
 
-	dbInstance.Create(&favorite)
+	db.Create(&favorite)
 	c.JSON(http.StatusCreated, favorite)
 }
