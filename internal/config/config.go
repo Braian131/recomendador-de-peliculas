@@ -1,10 +1,14 @@
 package config
 
 import (
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 	"microservicio-peliculas/internal/models"
 	"os"
+	"time"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+
+	"log"
 
 	"github.com/redis/go-redis/v9"
 )
@@ -19,9 +23,24 @@ func Init() {
 	}
 
 	var err error
-	DB, err = gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+	maxRetries := 5
+	retryDelay := 3 * time.Second
+
+	for attempt := 1; attempt <= maxRetries; attempt++ {
+		DB, err = gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+		if err == nil {
+			log.Printf("Conexión a PostgreSQL exitosa en intento %d", attempt)
+			break
+		}
+		log.Printf("Intento %d fallido al conectar a PostgreSQL: %v", attempt, err)
+		if attempt < maxRetries {
+			log.Printf("Esperando %s antes del siguiente intento...", retryDelay)
+			time.Sleep(retryDelay)
+		}
+	}
+
 	if err != nil {
-		panic("fallo al conectar a la base de datos: " + err.Error())
+		panic("fallo al conectar a la base de datos después de " + string(rune('0'+maxRetries)) + " intentos: " + err.Error())
 	}
 
 	// Solo migrar tablas de negocio, NO Recommendation (es efímero/Redis)
