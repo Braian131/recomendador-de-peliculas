@@ -5,23 +5,22 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"log"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
-	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/config"
-	"microservicio-peliculas/internal/services"
 )
 
 type Recommendation struct {
-	ID        uint   `json:"id"`
-	Query     string `json:"query"`
-	Status    string `json:"status"`
-	Result    string `json:"result"`
-	CreatedAt int64  `json:"created_at"`
+	ID        uint   `gorm:"primaryKey"`
+	Query     string `gorm:"not null"`
+	Status    string `gorm:"default:'pending'"`
+	Result    string
+	CreatedAt time.Time
 }
 
 func StartWorker() {
@@ -54,11 +53,10 @@ func StartWorker() {
 }
 
 func processRecommendation(idStr string, rdb *redis.Client, db *gorm.DB) {
-var rec Recommendation
-result := db.First(&rec, idStr)
+	var rec Recommendation
+	result := db.First(&rec, idStr)
 	if result.Error != nil {
 		log.Printf("recomendación %s no encontrada en Postgres", idStr)
-		// Marcar como fallida en Redis
 		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed"}`, 24*time.Hour).Err()
 		return
 	}
