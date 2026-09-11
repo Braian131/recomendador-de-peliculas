@@ -16,9 +16,9 @@ import (
 )
 
 type Recommendation struct {
-	ID        uint   `gorm:"primaryKey"`
-	Query     string `gorm:"not null"`
-	Status    string `gorm:"default:'pending'"`
+	ID        uint
+	Query     string
+	Status    string
 	Result    string
 	CreatedAt time.Time
 }

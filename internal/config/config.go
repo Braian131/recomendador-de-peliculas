@@ -3,6 +3,7 @@ package config
 import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"microservicio-peliculas/internal/models"
 	"os"
 
 	"github.com/redis/go-redis/v9"
@@ -22,6 +23,9 @@ func Init() {
 	if err != nil {
 		panic("fallo al conectar a la base de datos: " + err.Error())
 	}
+
+	// Solo migrar tablas de negocio, NO Recommendation (es efímero/Redis)
+	DB.AutoMigrate(&models.User{}, &models.Favorite{})
 
 	Rdb = redis.NewClient(&redis.Options{
 		Addr: "localhost:6379",
