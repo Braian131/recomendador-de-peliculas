@@ -3,6 +3,7 @@ package handlers
 import (
 	"net/http"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/config"
 )

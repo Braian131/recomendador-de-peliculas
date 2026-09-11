@@ -4,7 +4,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
-	"os"
 )
 
 func main() {

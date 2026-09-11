@@ -3,6 +3,8 @@ package queue
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net/http"
 	"log"
 	"time"
 
@@ -52,8 +54,8 @@ func StartWorker() {
 }
 
 func processRecommendation(idStr string, rdb *redis.Client, db *gorm.DB) {
-	var rec models.Recommendation
-	result := db.First(&rec, idStr)
+var rec Recommendation
+result := db.First(&rec, idStr)
 	if result.Error != nil {
 		log.Printf("recomendación %s no encontrada en Postgres", idStr)
 		// Marcar como fallida en Redis
