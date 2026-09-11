@@ -1,0 +1,18 @@
+package models
+
+import "gorm.io/gorm"
+
+// User - modelo con id auto-incrementable y username único
+type User struct {
+	gorm.Model
+	Username  string `gorm:"uniqueIndex;not null"`
+	PasswordHash string `gorm:"not null"`
+}
+
+// Favorite - películas favoritas con relación a User por UserID foreign key
+type Favorite struct {
+	gorm.Model
+	UserID   uint `gorm:"index"`
+	MovieTitle string `gorm:"not null"`
+	TMDBID int `gorm:"not null"`
+}
