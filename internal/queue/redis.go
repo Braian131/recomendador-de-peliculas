@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"encoding/json"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -82,7 +83,11 @@ func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.Gr
 		return
 	}
 
-	resultJSON := `{"status":"completed","result":` + `"` + resultStr + `"` + `}`
-	rdb.Set(context.Background(), "reco_status:"+idStr, resultJSON, 24*time.Hour).Err()
+	result := map[string]string{
+		"status": "completed",
+		"result": resultStr,
+	}
+	resultJSON, _ := json.Marshal(result)
+	rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
 	log.Printf("recomendación %s actualizada a 'completed'", idStr)
 }

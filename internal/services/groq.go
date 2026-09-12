@@ -36,10 +36,17 @@ func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
 	}
 	prompt += "\nProporciona una recomendación personalizada en formato de texto corto."
 
-	body := `{"model":"mixtral-8k-32768","messages":[{"role":"user","content":` + `"` + prompt + `"` + `}],"temperature":0.7}`
+	body := map[string]interface{}{
+		"model": "mixtral-8k-32768",
+		"messages": []map[string]string{
+			{"role": "user", "content": prompt},
+		},
+		"temperature": 0.7,
+	}
+	bodyBytes, _ := json.Marshal(body)
 
 	url := "https://api.groq.com/openai/v1/chat/completions"
-	req, err := http.NewRequest("POST", url, strings.NewReader(body))
+	req, err := http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
 	if err != nil {
 		log.Printf("error creando request groq: %v", err)
 		return "", err
