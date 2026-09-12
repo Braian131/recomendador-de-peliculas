@@ -46,8 +46,9 @@ func Init() {
 	// Solo migrar tablas de negocio, NO Recommendation (es efímero/Redis)
 	DB.AutoMigrate(&models.User{}, &models.Favorite{})
 
+	redisAddr := os.Getenv("REDIS_HOST") + ":" + os.Getenv("REDIS_PORT")
 	Rdb = redis.NewClient(&redis.Options{
-		Addr: "localhost:6379",
+		Addr: redisAddr,
 	})
 }
 

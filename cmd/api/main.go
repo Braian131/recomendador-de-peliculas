@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
@@ -11,7 +12,15 @@ func main() {
 	config.Init()
 
 	// Router Gin
-	r := gin.Default()
+	r := gin.New()
+	// Configurar proxies de confianza desde variable de entorno
+	// Formato: comas separadas (ej. "127.0.0.1,::1"), vacío si ningún proxy
+	trusted := os.Getenv("GIN_TRUSTED_PROXIES")
+	if trusted == "" {
+		r.SetTrustedProxies([]string{})
+	} else {
+		r.SetTrustedProxies([]string{trusted})
+	}
 
 	// Rutas de usuario
 	r.POST("/users/register", handlers.Register)

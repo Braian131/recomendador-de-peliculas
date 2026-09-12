@@ -11,6 +11,8 @@ services:
     environment:
       - TMDB_API_KEY=***REMOVED***
       - DATABASE_URL=postgres://user:password@db:5432/movies?sslmode=disable
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - REDIS_URL=redis://redis:6379
 
   db:
