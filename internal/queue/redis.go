@@ -145,6 +145,7 @@ func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.Gr
 
 		if len(titles) == 0 {
 			rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"completed","result":"No hay películas favoritas"}`, 24*time.Hour).Err()
+			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			return
 		}
 
@@ -159,6 +160,7 @@ func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.Gr
 			}
 			resultJSON, _ := json.Marshal(result)
 			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
+			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			return
 		}
 
@@ -168,6 +170,7 @@ func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.Gr
 		}
 		resultJSON, _ := json.Marshal(result)
 		rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
+		rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 		log.Printf("recomendación %s actualizada a 'completed'", idStr)
 		metrics.TotalProcessed++
 	}()

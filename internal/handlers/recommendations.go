@@ -42,6 +42,7 @@ func RecommendationsCreate(c *gin.Context) {
 	rdb := config.GetRedis()
 	if rdb != nil {
 		rdb.Set(context.Background(), statusKey, `{"status":"pending"}`, 1*time.Hour)
+		rdb.SAdd(context.Background(), "reco_pending", id).Err()
 		rdb.LPush(context.Background(), "recommendations-queue", id).Err()
 	}
 
@@ -56,11 +57,20 @@ func RecommendationsGet(c *gin.Context) {
 		return
 	}
 
+	// 1. Intentar obtener status directo (recomendación completada o pending guardada)
 	result, err := rdb.Get(context.Background(), "reco_status:"+id).Result()
-	if err != nil {
+	if err == nil {
+		c.JSON(http.StatusOK, gin.H{"id": id, "status": result})
+		return
+	}
+
+	// 2. Si la key no existe, verificar si está en el set de pending (aún procesando)
+	isPending, err := rdb.SIsMember(context.Background(), "reco_pending", id).Result()
+	if err != nil || !isPending {
 		c.JSON(http.StatusNotFound, gin.H{"error": "recomendación no encontrada"})
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"id": id, "status": result})
+	// 3. Está en pending set pero no tiene status directo → aún procesándose
+	c.JSON(http.StatusOK, gin.H{"id": id, "status": "pending"})
 }
