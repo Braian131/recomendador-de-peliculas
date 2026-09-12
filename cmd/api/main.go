@@ -16,6 +16,10 @@ func main() {
 	// Rutas de usuario
 	r.POST("/users/register", handlers.Register)
 
+	// Rutas de recomendaciones
+	r.POST("/recommendations", handlers.RecommendationsCreate)
+	r.GET("/recommendations/:id", handlers.RecommendationsGet)
+
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)
 	r.POST("/favorites", handlers.CreateFavorite)

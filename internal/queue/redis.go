@@ -2,24 +2,20 @@ package queue
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"net/http"
-	"os"
 	"log"
 	"time"
 
 	"github.com/redis/go-redis/v9"
-	"gorm.io/gorm"
 
 	"microservicio-peliculas/internal/config"
+	"microservicio-peliculas/internal/models"
+	"microservicio-peliculas/internal/services"
 )
 
 type Recommendation struct {
-	ID        uint
-	Query     string
-	Status    string
-	Result    string
+	ID        string
+	UserID    uint
 	CreatedAt time.Time
 }
 
@@ -31,6 +27,8 @@ func StartWorker() {
 			time.Sleep(5 * time.Second)
 			return
 		}
+
+		groqSvc := services.NewGroqService()
 
 		for {
 			res, err := rdb.BRPop(context.Background(), 3*time.Second, "recommendations-queue").Result()
@@ -47,63 +45,44 @@ func StartWorker() {
 			}
 
 			id := res[1]
-			processRecommendation(id, rdb, config.GetDB())
+			processRecommendation(id, rdb, groqSvc)
 		}
 	}()
 }
 
-func processRecommendation(idStr string, rdb *redis.Client, db *gorm.DB) {
-	var rec Recommendation
-	result := db.First(&rec, idStr)
-	if result.Error != nil {
-		log.Printf("recomendación %s no encontrada en Postgres", idStr)
-		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed"}`, 24*time.Hour).Err()
-		return
-	}
-
-	// Llamar a TMDB API
-	apiKey := os.Getenv("TMDB_API_KEY")
-	if apiKey == "" {
-		log.Println("TMDB_API_KEY no configurada")
-		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"TMDB_API_KEY no configurada"}`, 24*time.Hour).Err()
-		return
-	}
-
-	url := "https://api.themoviedb.org/3/search/movie?api_key=" + apiKey + "&query=" + rec.Query
-	movieResp, err := http.Get(url)
-	if err != nil {
-		log.Printf("error llamando TMDB: %v", err)
-		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"TMDB error"}`, 24*time.Hour).Err()
-		movieResp.Body.Close()
-		return
-	}
-	defer movieResp.Body.Close()
-
-	var tmdbResult struct {
-		Results []struct {
-			ID   int    `json:"id"`
-			Title string `json:"title"`
-		} `json:"results"`
-	}
-	if err := json.NewDecoder(movieResp.Body).Decode(&tmdbResult); err != nil {
-		log.Printf("error decodificando respuesta TMDB: %v", err)
-		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"TMDB decode error"}`, 24*time.Hour).Err()
+func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.GroqService) {
+	var favorites []models.Favorite
+	db := config.GetDB()
+	if db != nil {
+		result := db.Where("user_id = ?", idStr).Find(&favorites)
+		if result.Error != nil {
+			log.Printf("favoritos %s no encontrados", idStr)
+			rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed"}`, 24*time.Hour).Err()
+			return
+		}
+	} else {
+		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db not available"}`, 24*time.Hour).Err()
 		return
 	}
 
 	var titles []string
-	for _, m := range tmdbResult.Results {
-		titles = append(titles, m.Title)
+	for _, f := range favorites {
+		titles = append(titles, f.MovieTitle)
 	}
-	resultString, _ := json.Marshal(titles)
 
-	// Actualizar Postgres y Redis
-	db.Model(&rec).Updates(map[string]interface{}{
-		"status": "completed",
-		"result": string(resultString),
-	})
+	if len(titles) == 0 {
+		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"completed","result":"No hay películas favoritas"}`, 24*time.Hour).Err()
+		return
+	}
 
-	rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"completed","result":`+string(resultString)+`}`, 24*time.Hour).Err()
+	resultStr, err := groqSvc.GenerateRecommendation(titles)
+	if err != nil {
+		log.Printf("error generando recomendacion groq: %v", err)
+		rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"groq error"}`, 24*time.Hour).Err()
+		return
+	}
 
-	log.Printf("recomendación %s actualizada a 'completed' con %d títulos", idStr, len(titles))
+	resultJSON := `{"status":"completed","result":` + `"` + resultStr + `"` + `}`
+	rdb.Set(context.Background(), "reco_status:"+idStr, resultJSON, 24*time.Hour).Err()
+	log.Printf("recomendación %s actualizada a 'completed'", idStr)
 }

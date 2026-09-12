@@ -1,0 +1,74 @@
+package services
+
+import (
+	"encoding/json"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+)
+
+type GroqService struct {
+	apiKey string
+	client *http.Client
+}
+
+func NewGroqService() *GroqService {
+	apiKey := os.Getenv("GROQ_API_KEY")
+	if apiKey == "" {
+		log.Println("GROQ_API_KEY no configurada")
+	}
+	return &GroqService{
+		apiKey: apiKey,
+		client: &http.Client{Timeout: 30 * time.Second},
+	}
+}
+
+func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
+	if s.apiKey == "" {
+		return "", nil
+	}
+
+	prompt := "Genera una recomendación de películas basada en estas favoritas del usuario:\n"
+	for _, m := range movies {
+		prompt += "- " + m + "\n"
+	}
+	prompt += "\nProporciona una recomendación personalizada en formato de texto corto."
+
+	body := `{"model":"mixtral-8k-32768","messages":[{"role":"user","content":` + `"` + prompt + `"` + `}],"temperature":0.7}`
+
+	url := "https://api.groq.com/openai/v1/chat/completions"
+	req, err := http.NewRequest("POST", url, strings.NewReader(body))
+	if err != nil {
+		log.Printf("error creando request groq: %v", err)
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.apiKey)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		log.Printf("error calling groq: %v", err)
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	var groqResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
+		log.Printf("error decodificando respuesta groq: %v", err)
+		return "", err
+	}
+
+	if len(groqResp.Choices) > 0 {
+		return groqResp.Choices[0].Message.Content, nil
+	}
+
+	return "No hay recomendación disponible", nil
+}

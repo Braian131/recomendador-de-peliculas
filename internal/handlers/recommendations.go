@@ -1,0 +1,60 @@
+package handlers
+
+import (
+	"context"
+	"microservicio-peliculas/internal/config"
+	"microservicio-peliculas/internal/models"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+)
+
+func RecommendationsCreate(c *gin.Context) {
+	userID := c.Query("user_id")
+	if userID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
+		return
+	}
+
+	db := config.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
+		return
+	}
+
+	var user models.User
+	if err := db.First(&user, userID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
+		return
+	}
+
+	id := uuid.NewString()
+	statusKey := "reco_status:" + id
+
+	rdb := config.GetRedis()
+	if rdb != nil {
+		rdb.Set(context.Background(), statusKey, `{"status":"pending"}`, 1*time.Hour)
+		rdb.LPush(context.Background(), "recommendations-queue", id).Err()
+	}
+
+	c.JSON(http.StatusAccepted, gin.H{"id": id})
+}
+
+func RecommendationsGet(c *gin.Context) {
+	id := c.Param("id")
+	rdb := config.GetRedis()
+	if rdb == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "redis no disponible"})
+		return
+	}
+
+	result, err := rdb.Get(context.Background(), "reco_status:"+id).Result()
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "recomendación no encontrada"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"id": id, "status": result})
+}
