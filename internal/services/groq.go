@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -26,6 +27,14 @@ func NewGroqService() *GroqService {
 }
 
 func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
+	if s.apiKey == "" {
+		return "", nil
+	}
+
+	return s.GenerateRecommendationWithContext(context.Background(), movies)
+}
+
+func (s *GroqService) GenerateRecommendationWithContext(ctx context.Context, movies []string) (string, error) {
 	if s.apiKey == "" {
 		return "", nil
 	}
@@ -56,8 +65,14 @@ func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		log.Printf("error calling groq: %v", err)
-		return "", err
+		select {
+		case <-ctx.Done():
+			log.Printf("groq request timed out or context cancelled: %v", ctx.Err())
+			return "", ctx.Err()
+		default:
+			log.Printf("error calling groq: %v", err)
+			return "", err
+		}
 	}
 	defer resp.Body.Close()
 
@@ -69,8 +84,14 @@ func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
-		log.Printf("error decodificando respuesta groq: %v", err)
-		return "", err
+		select {
+		case <-ctx.Done():
+			log.Printf("groq response decode timed out or context cancelled: %v", ctx.Err())
+			return "", ctx.Err()
+		default:
+			log.Printf("error decodificando respuesta groq: %v", err)
+			return "", err
+		}
 	}
 
 	if len(groqResp.Choices) > 0 {
