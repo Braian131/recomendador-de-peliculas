@@ -11,12 +11,18 @@ import (
 	"github.com/google/uuid"
 )
 
+type RecommendationRequest struct {
+	UserID string `json:"user_id" binding:"required"`
+}
+
 func RecommendationsCreate(c *gin.Context) {
-	userID := c.Query("user_id")
-	if userID == "" {
+	var req RecommendationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
 		return
 	}
+
+	userID := req.UserID
 
 	db := config.GetDB()
 	if db == nil {
