@@ -30,6 +30,7 @@ func main() {
 
 	// Rutas de usuario
 	r.POST("/users/register", handlers.Register)
+	r.POST("/users/login", handlers.Login)
 
 	// Rutas de recomendaciones
 	r.POST("/recommendations", handlers.RecommendationsCreate)

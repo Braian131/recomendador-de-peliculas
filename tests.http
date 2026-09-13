@@ -1,10 +1,17 @@
 ### Buscar peliculas
 GET http://localhost:8080/search?q=Inception
 
-
-
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
+Content-Type: application/json
+
+{
+  "username": "Bruno",
+  "password": "contra"
+}
+
+### Inicio de Sesion
+POST http://localhost:8080/users/login
 Content-Type: application/json
 
 {

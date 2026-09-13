@@ -5,8 +5,12 @@ import (
 	"microservicio-peliculas/internal/models"
 	"net/http"
 
-	"github.com/gin-gonic/gin"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/gin-gonic/gin"
+	"os"
+	"time"
 )
 
 // POST /users/register: Recibe username y password, hashea y guarda usuario
@@ -60,4 +64,43 @@ func Register(c *gin.Context) {
 		"username": user.Username,
 		"message":  "usuario creado exitosamente",
 	})
+}
+
+// POST /users/login: Inicio de sesion, verifica credenciales y devuelve token JWT
+func Login(c *gin.Context) {
+	var input struct {
+		Username string `json:"username" binding:"required"`
+		Password string `json:"password" binding:"required"`
+	}
+
+	if c.ShouldBindJSON(&input) != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "datos inválidos"})
+		return
+	}
+
+	var user models.User
+	db := config.GetDB()
+	if err := db.First(&user, "username = ?", input.Username).Error; err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "credenciales inválidas"})
+		return
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(input.Password)); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "credenciales inválidas"})
+		return
+	}
+
+	token := jwt.New(jwt.SigningMethodHS256)
+	claims := token.Claims.(jwt.MapClaims)
+	claims["user_id"] = user.ID
+	claims["username"] = user.Username
+	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
+
+	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"token": tokenString, "username": user.Username})
 }
