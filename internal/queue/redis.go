@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"encoding/json"
+	"strings"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -70,8 +71,14 @@ func StartWorker() {
 					continue
 				}
 
+				// Message format: "user_id:rec_uuid" - extract user_id
 				id := res[1]
-				processRecommendation(id, rdb, groqSvc, db)
+				userID := id
+				if idx := strings.Index(id, ":"); idx >= 0 {
+					userID = id[:idx]
+					id = id[idx+1:]
+				}
+				processRecommendation(id, userID, rdb, groqSvc, db)
 case <-time.After(60 * time.Second):
 		log.Println("Health check: verifying DB and Redis connectivity...")
 		if db != nil {
@@ -98,7 +105,7 @@ case <-time.After(60 * time.Second):
 	}()
 }
 
-func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.GroqService, db *gorm.DB) {
+func processRecommendation(idStr string, userID string, rdb *redis.Client, groqSvc *services.GroqService, db *gorm.DB) {
 	func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -112,15 +119,15 @@ func processRecommendation(idStr string, rdb *redis.Client, groqSvc *services.Gr
 		var dbErr error
 		for attempt := 0; attempt <= maxRetries; attempt++ {
 			if db != nil {
-				result := db.Where("user_id = ?", idStr).Find(&favorites)
+				result := db.Where("user_id = ?", userID).Find(&favorites)
 				if result.Error != nil {
 					dbErr = result.Error
 					if attempt < maxRetries {
-						log.Printf("DB query attempt %d failed for %s: %v, retrying...", attempt+1, idStr, dbErr)
+						log.Printf("DB query attempt %d failed for user %s: %v, retrying...", attempt+1, userID, dbErr)
 						time.Sleep(retryBackoff)
 						continue
 					}
-					log.Printf("DB query permanently failed for %s: %v", idStr, dbErr)
+					log.Printf("DB query permanently failed for user %s: %v", userID, dbErr)
 					metrics.TotalDbErrors++
 					rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 24*time.Hour).Err()
 					return

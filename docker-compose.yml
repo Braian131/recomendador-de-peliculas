@@ -10,6 +10,7 @@ services:
       - redis
     environment:
       - TMDB_API_KEY=***REMOVED***
+      - GROQ_API_KEY=***REMOVED***
       - DATABASE_URL=postgres://user:password@db:5432/movies?sslmode=disable
       - REDIS_HOST=redis
       - REDIS_PORT=6379

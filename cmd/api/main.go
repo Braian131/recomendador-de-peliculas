@@ -5,11 +5,15 @@ import (
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
+	"microservicio-peliculas/internal/queue"
 )
 
 func main() {
-	// Inicializar configuración y DB
+	// Inicializar configuraciòn y DB
 	config.Init()
+
+	// Iniciar worker asíncrono de recomendaciones en cola Redis
+	queue.StartWorker()
 
 	// Router Gin
 	r := gin.New()

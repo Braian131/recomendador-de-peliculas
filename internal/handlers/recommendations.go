@@ -43,7 +43,7 @@ func RecommendationsCreate(c *gin.Context) {
 	if rdb != nil {
 		rdb.Set(context.Background(), statusKey, `{"status":"pending"}`, 1*time.Hour)
 		rdb.SAdd(context.Background(), "reco_pending", id).Err()
-		rdb.LPush(context.Background(), "recommendations-queue", id).Err()
+		rdb.LPush(context.Background(), "recommendations-queue", userID + ":" + id).Err()
 	}
 
 	c.JSON(http.StatusAccepted, gin.H{"id": id})
