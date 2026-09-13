@@ -1,11 +1,13 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
 	"microservicio-peliculas/internal/queue"
+	"microservicio-peliculas/internal/services"
 )
 
 func main() {
@@ -36,6 +38,21 @@ func main() {
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)
 	r.POST("/favorites", handlers.CreateFavorite)
+
+	// Ruta de búsqueda de películas en TMDB
+	r.GET("/search", func(c *gin.Context) {
+		query := c.Query("q")
+		if query == "" {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "query requerido"})
+			return
+		}
+		movies, err := services.SearchTMDBMovies(query)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "error buscando en TMDB"})
+			return
+		}
+		c.JSON(http.StatusOK, movies)
+	})
 
 	// Ruta de salud
 	r.GET("/ping", func(c *gin.Context) {

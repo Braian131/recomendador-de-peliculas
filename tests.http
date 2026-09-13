@@ -1,3 +1,8 @@
+### Buscar peliculas
+GET http://localhost:8080/search?q=Rapidos+y+furiosos
+
+
+
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
 Content-Type: application/json
