@@ -151,7 +151,16 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		}
 
 		if len(titles) == 0 {
-			rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"completed","result":"No hay películas favoritas"}`, 24*time.Hour).Err()
+			resultStr, err := groqSvc.GenerateGeneralRecommendation()
+			if err != nil {
+				resultStr = "Servicio de recomendaciones temporalmente no disponible - inténtalo de nuevo más tarde"
+			}
+			result := map[string]string{
+				"status": "completed",
+				"result": resultStr,
+			}
+			resultJSON, _ := json.Marshal(result)
+			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			return
 		}

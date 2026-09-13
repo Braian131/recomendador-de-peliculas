@@ -1,10 +1,11 @@
 package handlers
 
 import (
-	"net/http"
-	"github.com/gin-gonic/gin"
-	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/config"
+	"microservicio-peliculas/internal/models"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -43,14 +44,14 @@ func Register(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
 		return
 	}
-	if err := db.First(&models.User{}, "username = ?", input.Username).Error; err == nil {
+	if err := db.Unscoped().First(&models.User{}, "username = ?", input.Username).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "username ya existe"})
 		return
 	}
 
 	user := models.User{
-		Username:       input.Username,
-		PasswordHash:   hashedPassword,
+		Username:     input.Username,
+		PasswordHash: hashedPassword,
 	}
 
 	db.Create(&user)

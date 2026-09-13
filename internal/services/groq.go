@@ -30,14 +30,7 @@ func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
 	if s.apiKey == "" {
 		return "", nil
 	}
-
-	return s.GenerateRecommendationWithContext(context.Background(), movies)
-}
-
-func (s *GroqService) GenerateRecommendationWithContext(ctx context.Context, movies []string) (string, error) {
-	if s.apiKey == "" {
-		return "", nil
-	}
+	ctx := context.Background()
 
 	prompt := "Genera una recomendación de películas basada en estas favoritas del usuario:\n"
 	for _, m := range movies {
@@ -46,7 +39,71 @@ func (s *GroqService) GenerateRecommendationWithContext(ctx context.Context, mov
 	prompt += "\nProporciona una recomendación personalizada en formato de texto corto."
 
 	body := map[string]interface{}{
-		"model": "mixtral-8k-32768",
+		"model": "openai/gpt-oss-20b",
+		"messages": []map[string]string{
+			{"role": "user", "content": prompt},
+		},
+		"temperature": 0.7,
+	}
+	bodyBytes, _ := json.Marshal(body)
+
+	url := "https://api.groq.com/openai/v1/chat/completions"
+	req, err := http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
+	if err != nil {
+		log.Printf("error creando request groq: %v", err)
+		return "", err
+	}
+	req.Header.Set("Authorization", "Bearer "+s.apiKey)
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		select {
+		case <-ctx.Done():
+			log.Printf("groq request timed out or context cancelled: %v", ctx.Err())
+			return "", ctx.Err()
+		default:
+			log.Printf("error calling groq: %v", err)
+			return "", err
+		}
+	}
+	defer resp.Body.Close()
+
+	var groqResp struct {
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
+		select {
+		case <-ctx.Done():
+			log.Printf("groq response decode timed out or context cancelled: %v", ctx.Err())
+			return "", ctx.Err()
+		default:
+			log.Printf("error decodificando respuesta groq: %v", err)
+			return "", err
+		}
+	}
+
+	if len(groqResp.Choices) > 0 {
+		return groqResp.Choices[0].Message.Content, nil
+	}
+
+	return "No hay recomendación disponible", nil
+}
+
+func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
+	if s.apiKey == "" {
+		return "", nil
+	}
+	ctx := context.Background()
+
+	prompt := "Genera una recomendación general de películas populares, clasicas o recomendadas por la critica. Proporciona una lista de 5 películas con una breve descripcion de cada una en formato de texto corto."
+
+	body := map[string]interface{}{
+		"model": "openai/gpt-oss-20b",
 		"messages": []map[string]string{
 			{"role": "user", "content": prompt},
 		},

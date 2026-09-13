@@ -1,0 +1,32 @@
+### Probar registro de usuario
+POST http://localhost:8080/users/register
+Content-Type: application/json
+
+{
+  "username": "Bruno",
+  "password": "contra"
+}
+
+### Listar favoritos del usuario
+GET http://localhost:8080/favorites?user_id=1
+
+### Agregar un favorito
+POST http://localhost:8080/favorites
+Content-Type: application/json
+
+{
+  "user_id": 1,
+  "movie_title": "Inception",
+  "TMDBID": "Sci-Fi"
+}
+
+### Solicitar recomendaciones (Worker + Groq)
+POST http://localhost:8080/recommendations
+Content-Type: application/json
+
+{
+  "user_id": "2"
+}
+
+### Polling del estado de la recomendación (reemplaza el ID)
+GET http://localhost:8080/recommendations/d9909416-6fa5-480b-bca9-d07d1158ec7e
