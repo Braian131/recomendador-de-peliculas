@@ -1,5 +1,5 @@
 ### Buscar peliculas
-GET http://localhost:8080/search?q=Rapidos+y+furiosos
+GET http://localhost:8080/search?q=Inception
 
 
 
@@ -21,8 +21,8 @@ Content-Type: application/json
 
 {
   "user_id": 1,
-  "movie_title": "Inception",
-  "TMDBID": "Sci-Fi"
+  "movie_title": "Inception: The Cobol Job",
+  "tmdb_id": 64956
 }
 
 ### Solicitar recomendaciones (Worker + Groq)
