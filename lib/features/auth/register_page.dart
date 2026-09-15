@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 
@@ -35,14 +34,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     setState(() => _isLoading = true);
 
     try {
-      final user = await ref.read(registerUsecaseProvider).call(
+      await ref.read(authProvider.notifier).register(
         _usernameController.text.trim(),
         _passwordController.text,
       );
-      await ref.read(sharedPreferencesProvider).saveToken(user.token ?? '');
-      ref.read(authProvider.notifier).register(user);
       if (mounted) {
-        SnackbarService.showSuccess('Cuenta creada. Bienvenido, ${user.username}');
+        final user = ref.read(authProvider).user;
+        SnackbarService.showSuccess('Cuenta creada. Bienvenido, ${user?.username}');
         context.go('/home');
       }
     } catch (e) {

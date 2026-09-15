@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
+import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 
 final favoritesProvider = StateNotifierProvider<FavoritesStateNotifier, AsyncValue<List<FavoriteEntity>>>((ref) {
   final repository = ref.watch(favoriteRepositoryProvider);
@@ -19,8 +20,8 @@ class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<FavoriteEntit
     try {
       final favorites = await _repository.getFavorites();
       state = AsyncValue.data(favorites);
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack);
+    } catch (e) {
+      state = AsyncValue.error(e);
     }
   }
 
@@ -31,7 +32,7 @@ class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<FavoriteEntit
 
     try {
       await _repository.removeFavorite(movieId);
-    } catch (e, stack) {
+    } catch (e) {
       state = AsyncValue.data(currentFavorites);
       rethrow;
     }

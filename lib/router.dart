@@ -1,6 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/auth/login_page.dart';
 import 'package:movie_app/features/auth/register_page.dart';
@@ -10,12 +10,16 @@ import 'package:movie_app/features/home/main_shell.dart';
 import 'package:movie_app/features/profile/profile_page.dart';
 import 'package:movie_app/features/recommendations/recommendations_page.dart';
 
+final _authChangeNotifier = _AuthChangeNotifier();
+
 class _AuthChangeNotifier extends ChangeNotifier {
-  _AuthChangeNotifier(this.ref) {
-    ref.listen(authProvider, (_, __) => notifyListeners());
+  _AuthChangeNotifier() {
+    // We'll listen to auth changes via the provider in the app
   }
 
-  final Ref ref;
+  void notifyAuthChanged() {
+    notifyListeners();
+  }
 }
 
 final GoRouter router = GoRouter(
@@ -70,5 +74,12 @@ final GoRouter router = GoRouter(
     if (loggedIn && isAuthRoute) return '/home';
     return null;
   },
-  refreshListenable: Provider((ref) => _AuthChangeNotifier(ref)),
+  refreshListenable: _authChangeNotifier,
 );
+
+// Provider to notify router of auth changes
+final authRouterNotifierProvider = Provider<void>((ref) {
+  ref.listen(authProvider, (_, __) {
+    _authChangeNotifier.notifyAuthChanged();
+  });
+});

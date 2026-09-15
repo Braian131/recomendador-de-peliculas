@@ -34,8 +34,8 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
     try {
       final results = await _searchUsecase(query.trim());
       state = AsyncValue.data(results);
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack);
+    } catch (e) {
+      state = AsyncValue.error(e);
     }
   }
 
@@ -52,7 +52,7 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
 
     try {
       await _authRepository.toggleFavoriteMovie(movie);
-    } catch (e, stack) {
+    } catch (e) {
       state = AsyncValue.data(currentMovies);
       rethrow;
     }

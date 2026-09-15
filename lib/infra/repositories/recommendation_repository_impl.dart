@@ -1,4 +1,3 @@
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/datasources/recommendation_remote_data_source.dart';
@@ -6,12 +5,10 @@ import 'package:movie_app/infra/datasources/recommendation_remote_data_source.da
 class RecommendationRepositoryImpl
     implements RecommendationRepository {
   final RecommendationRemoteDataSource _dataSource;
-  late final SharedPreferencesHelper _sharedPreferences;
 
   RecommendationRepositoryImpl(
       {RecommendationRemoteDataSource? dataSource, SharedPreferencesHelper? sharedPreferences})
-      : _dataSource = dataSource ?? RecommendationRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken()),
-        _sharedPreferences = sharedPreferences ?? SharedPreferencesHelper();
+      : _dataSource = dataSource ?? RecommendationRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken());
 
   @override
   Future<RecommendationEntity> generateRecommendations(String userId) async {
