@@ -6,15 +6,13 @@ import 'package:movie_app/infra/datasources/auth_remote_data_source.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _dataSource;
-  SharedPreferencesHelper? _sharedPreferences;
+  late final SharedPreferencesHelper _sharedPreferences;
 
   AuthRepositoryImpl({AuthRemoteDataSource? dataSource})
-      : _dataSource = dataSource ?? AuthRemoteDataSourceImpl();
+      : _dataSource = dataSource ?? AuthRemoteDataSourceImpl(),
+        _sharedPreferences = SharedPreferencesHelper();
 
-  SharedPreferencesHelper get sharedPreferences {
-    _sharedPreferences ??= SharedPreferencesHelper();
-    return _sharedPreferences;
-  }
+  SharedPreferencesHelper get sharedPreferences => _sharedPreferences;
 
   @override
   Future<UserEntity> login(String username, String password) async {

@@ -6,15 +6,13 @@ import 'package:movie_app/infra/datasources/favorite_remote_data_source.dart';
 
 class FavoriteRepositoryImpl implements FavoriteRepository {
   final FavoriteRemoteDataSource _dataSource;
-  SharedPreferencesHelper? _sharedPreferences;
+  late final SharedPreferencesHelper _sharedPreferences;
 
   FavoriteRepositoryImpl({FavoriteRemoteDataSource? dataSource})
-      : _dataSource = dataSource ?? FavoriteRemoteDataSourceImpl();
+      : _dataSource = dataSource ?? FavoriteRemoteDataSourceImpl(),
+        _sharedPreferences = SharedPreferencesHelper();
 
-  SharedPreferencesHelper get sharedPreferences {
-    _sharedPreferences ??= SharedPreferencesHelper();
-    return _sharedPreferences;
-  }
+  SharedPreferencesHelper get sharedPreferences => _sharedPreferences;
 
   @override
   Future<List<FavoriteEntity>> getFavorites() async {
