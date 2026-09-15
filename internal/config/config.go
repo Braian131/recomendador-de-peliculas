@@ -43,7 +43,7 @@ func Init() {
 		panic("fallo al conectar a la base de datos después de " + string(rune('0'+maxRetries)) + " intentos: " + err.Error())
 	}
 
-	// Solo migrar tablas de negocio, NO Recommendation (es efímero/Redis)
+	// Solo migrar tablas de negocio
 	DB.AutoMigrate(&models.User{}, &models.Favorite{})
 
 	redisAddr := os.Getenv("REDIS_HOST") + ":" + os.Getenv("REDIS_PORT")

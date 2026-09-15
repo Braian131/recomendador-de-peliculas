@@ -2,9 +2,10 @@ package queue
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
-	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
@@ -79,27 +80,26 @@ func StartWorker() {
 					id = id[idx+1:]
 				}
 				processRecommendation(id, userID, rdb, groqSvc, db)
-case <-time.After(60 * time.Second):
-		log.Println("Health check: verifying DB and Redis connectivity...")
-		if db != nil {
-			// Simple verification: try to count records from favorites to check DB alive
-			var count int
-			result := db.Raw("SELECT COUNT(*) FROM favorites").Scan(&count)
-			if result.Error != nil {
-				log.Printf("DB health check failed: %v, attempting reconnect...", result.Error)
-				db = config.GetDB()
-			} else {
-				log.Printf("DB health check OK - %d favorites tables accessible", count)
-			}
-		}
-		if rdb != nil {
-			if err := rdb.Ping(context.Background()).Err(); err != nil {
-				log.Printf("Redis health check failed: %v, reconnecting...", err)
-				rdb = config.GetRedis()
-			} else {
-				log.Println("Redis health check OK")
-			}
-		}
+			case <-time.After(60 * time.Second):
+				log.Println("Health check: verifying DB and Redis connectivity...")
+				if db != nil {
+					var count int
+					result := db.Raw("SELECT COUNT(*) FROM favorites").Scan(&count)
+					if result.Error != nil {
+						log.Printf("DB health check failed: %v, attempting reconnect...", result.Error)
+						db = config.GetDB()
+					} else {
+						log.Printf("DB health check OK - %d favorites tables accessible", count)
+					}
+				}
+				if rdb != nil {
+					if err := rdb.Ping(context.Background()).Err(); err != nil {
+						log.Printf("Redis health check failed: %v, reconnecting...", err)
+						rdb = config.GetRedis()
+					} else {
+						log.Println("Redis health check OK")
+					}
+				}
 			}
 		}
 	}()
@@ -115,64 +115,68 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			}
 		}()
 
+		// 1. Obtener favoritos del usuario
 		var favorites []models.Favorite
-		var dbErr error
-		for attempt := 0; attempt <= maxRetries; attempt++ {
-			if db != nil {
-				result := db.Where("user_id = ?", userID).Find(&favorites)
-				if result.Error != nil {
-					dbErr = result.Error
-					if attempt < maxRetries {
-						log.Printf("DB query attempt %d failed for user %s: %v, retrying...", attempt+1, userID, dbErr)
-						time.Sleep(retryBackoff)
-						continue
-					}
-					log.Printf("DB query permanently failed for user %s: %v", userID, dbErr)
-					metrics.TotalDbErrors++
-					rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 24*time.Hour).Err()
-					return
-				}
-			} else {
-				dbErr = errors.New("db is nil")
-				if attempt < maxRetries {
-					time.Sleep(retryBackoff)
-					continue
-				}
-				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db not available"}`, 24*time.Hour).Err()
+		if db != nil {
+			if result := db.Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
+				log.Printf("DB error getting favorites for user %s: %v", userID, result.Error)
 				metrics.TotalDbErrors++
+				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 24*time.Hour).Err()
 				return
 			}
-			break
-		}
-
-		var titles []string
-		for _, f := range favorites {
-			titles = append(titles, f.MovieTitle)
-		}
-
-		if len(titles) == 0 {
-			resultStr, err := groqSvc.GenerateGeneralRecommendation()
-			if err != nil {
-				resultStr = "Servicio de recomendaciones temporalmente no disponible - inténtalo de nuevo más tarde"
-			}
-			result := map[string]string{
-				"status": "completed",
-				"result": resultStr,
-			}
-			resultJSON, _ := json.Marshal(result)
-			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
-			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
+		} else {
+			log.Printf("DB is nil for user %s", userID)
+			metrics.TotalDbErrors++
+			rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db not available"}`, 24*time.Hour).Err()
 			return
 		}
 
-		resultStr, err := groqSvc.GenerateRecommendation(titles)
+		// 2. Obtener recomendaciones previas para esta lista de excluidas
+		var priorRecs []models.Recommendation
+		if db != nil {
+			if result := db.Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
+				log.Printf("DB error getting prior recommendations for user %s: %v", userID, result.Error)
+				metrics.TotalDbErrors++
+				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 24*time.Hour).Err()
+				return
+			}
+		}
+
+		// Construir lista de títulos excluidos (favoritos + previously recommended)
+		excludedTitles := make(map[string]bool)
+		for _, f := range favorites {
+			excludedTitles[f.MovieTitle] = true
+		}
+		for _, r := range priorRecs {
+			excludedTitles[r.Title] = true
+		}
+
+		// 3. Build custom prompt for Groq
+		var titlesForPrompt []string
+		for _, f := range favorites {
+			titlesForPrompt = append(titlesForPrompt, f.MovieTitle)
+		}
+
+		prompt := "Genera recomendaciones basadas en estas películas favoritas del usuario:\n"
+		for _, t := range titlesForPrompt {
+			prompt += "- " + t + "\n"
+		}
+		prompt += "\nPelículas ya recomendadas/excluidas (no deben aparecer en los resultados):\n"
+		for t := range excludedTitles {
+			prompt += "- " + t + "\n"
+		}
+		prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
+		prompt += "Devuelve UNICAMENTE un JSON con el formato exacto: {\"movies\": [\"Title1\", \"Title2\"]}. "
+		prompt +="No incluyas texto adicional, explicaciones o razones, solo el JSON."
+
+		// 4. Llamar a Groq con prompt personalizado
+		resultStr, err := groqSvc.GenerateRecommendation(titlesForPrompt, prompt)
 		if err != nil {
 			log.Printf("Groq error for %s: %v", idStr, err)
 			metrics.TotalGroqErrors++
-			// Fallback: marcar como completed con mensaje en lugar de failed eternamente
 			result := map[string]string{
-				"status": "completed",
-				"result": "Servicio de recomendaciones temporalmente no disponible - inténtalo de nuevo más tarde",
+				"status": "failed",
+				"error": "error en el servicio de IA",
 			}
 			resultJSON, _ := json.Marshal(result)
 			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
@@ -180,14 +184,83 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			return
 		}
 
-		result := map[string]string{
-			"status": "completed",
-			"result": resultStr,
+		// 5. Parsear respuesta JSON de Groq: {"movies": ["title1", "title2"]}
+		var groqResult struct {
+			Movies []string `json:"movies"`
 		}
-		resultJSON, _ := json.Marshal(result)
-		rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
-		rdb.SRem(context.Background(), "reco_pending", idStr).Err()
-		log.Printf("recomendación %s actualizada a 'completed'", idStr)
+		if err := json.Unmarshal([]byte(resultStr), &groqResult); err != nil {
+			log.Printf("Error parseando respuesta Groq para %s: %v, resultado: %s", idStr, err, resultStr)
+			metrics.TotalGroqErrors++
+			result := map[string]string{
+				"status": "failed",
+				"error": "formato de respuesta inválido de IA",
+			}
+			resultJSON, _ := json.Marshal(result)
+			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
+			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
+			return
+		}
+
+		// 6. Buscar cada título en TMDB y persistir en PostgreSQL
+		for _, movieTitle := range groqResult.Movies {
+			// Buscar en TMDB
+			tmdbMovies, err := services.SearchTMDBMovies(movieTitle)
+			if err != nil {
+				log.Printf("Error buscando '%s' en TMDB: %v", movieTitle, err)
+				continue
+			}
+
+			if len(tmdbMovies) == 0 {
+				log.Printf("No se encontró TMDB movie para '%s'", movieTitle)
+				continue
+			}
+
+			// Usar el primer resultado
+			tmdbMovie := tmdbMovies[0]
+			tmdbID := tmdbMovie.ID
+
+			// Persistir en PostgreSQL (solo title y tmdb_id, sin poster_path)
+			var existing models.Recommendation
+			if db != nil {
+				if result := db.Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).First(&existing); result.Error == nil {
+					// Ya existe, saltar
+					continue
+				}
+			}
+
+			recommendation := models.Recommendation{
+				UserID:   stringToUint(userID),
+				TMDBID:   tmdbID,
+				Title:    movieTitle,
+			}
+			if db != nil {
+				if result := db.Create(&recommendation); result.Error != nil {
+					log.Printf("Error persistiend recommendation para user %s: %v", userID, result.Error)
+					metrics.TotalDbErrors++
+					continue
+				}
+			}
+
+			// Actualizar Redis con el estado completado incluyendo el título
+			result := map[string]string{
+				"status": "completed",
+				"result": movieTitle,
+			}
+			resultJSON, _ := json.Marshal(result)
+			rdb.Set(context.Background(), "reco_status:"+idStr, string(resultJSON), 24*time.Hour).Err()
+			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
+			log.Printf("recomendación %s actualizada a 'completed' con título: %s", idStr, movieTitle)
+		}
+
 		metrics.TotalProcessed++
 	}()
+}
+
+// helper para convertir string a uint
+func stringToUint(s string) uint {
+	i, err := strconv.ParseUint(s, 10, 32)
+	if err != nil {
+		return 0
+	}
+	return uint(i)
 }

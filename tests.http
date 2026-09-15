@@ -1,5 +1,5 @@
 ### Buscar peliculas
-GET http://localhost:8080/search?q=Inception
+GET http://localhost:8080/search?q=El+mago+de
 
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
@@ -37,8 +37,11 @@ POST http://localhost:8080/recommendations
 Content-Type: application/json
 
 {
-  "user_id": "2"
+  "user_id": "1"
 }
 
 ### Polling del estado de la recomendación (reemplaza el ID)
 GET http://localhost:8080/recommendations/d9909416-6fa5-480b-bca9-d07d1158ec7e
+
+### Polling del estado de la recomendación (reemplaza el ID)
+GET http://localhost:8080/recommendations?user_id=2

@@ -40,7 +40,10 @@ func main() {
 	r.GET("/favorites", handlers.ListFavorites)
 	r.POST("/favorites", handlers.CreateFavorite)
 
-	// Ruta de búsqueda de películas en TMDB
+	// Ruta de historial de recomendaciones
+	r.GET("/recommendations", handlers.RecommendationsHistory)
+
+// Ruta de búsqueda de películas en TMDB
 	r.GET("/search", func(c *gin.Context) {
 		query := c.Query("q")
 		if query == "" {

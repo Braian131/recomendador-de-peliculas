@@ -26,17 +26,21 @@ func NewGroqService() *GroqService {
 	}
 }
 
-func (s *GroqService) GenerateRecommendation(movies []string) (string, error) {
+func (s *GroqService) GenerateRecommendation(movies []string, customPrompt string) (string, error) {
 	if s.apiKey == "" {
 		return "", nil
 	}
 	ctx := context.Background()
 
-	prompt := "Genera una recomendación de películas basada en estas favoritas del usuario:\n"
-	for _, m := range movies {
-		prompt += "- " + m + "\n"
+	prompt := customPrompt
+	if prompt == "" {
+		prompt = "Genera una recomendación de películas basada en estas favoritas del usuario:\n"
+		for _, m := range movies {
+			prompt += "- " + m + "\n"
+		}
+		prompt += "\nNo recomiendes ninguna película que ya esté en la lista de excluidas/recomendadas previamente. "
+		prompt += "Devuelve únicamente un JSON con la formato: {\"movies\": [\"Title1\", \"Title2\"]}. No incluyas explicaciones ni razones."
 	}
-	prompt += "\nProporciona una recomendación personalizada en formato de texto corto."
 
 	body := map[string]interface{}{
 		"model": "openai/gpt-oss-20b",

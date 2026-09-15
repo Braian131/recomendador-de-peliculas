@@ -74,3 +74,20 @@ func RecommendationsGet(c *gin.Context) {
 	// 3. Está en pending set pero no tiene status directo → aún procesándose
 	c.JSON(http.StatusOK, gin.H{"id": id, "status": "pending"})
 }
+
+// GET /recommendations - Listar historial de recomendaciones por user_id
+func RecommendationsHistory(c *gin.Context) {
+	userID := c.Query("user_id")
+	if userID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
+		return
+	}
+
+	var recommendations []models.Recommendation
+	db := config.GetDB()
+	if db != nil {
+		db.Where("user_id = ?", userID).Order("created_at DESC").Find(&recommendations)
+	}
+
+	c.JSON(http.StatusOK, recommendations)
+}

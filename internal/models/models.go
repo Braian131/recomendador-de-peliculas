@@ -16,3 +16,11 @@ type Favorite struct {
 	MovieTitle string `gorm:"not null"`
 	TMDBID int `gorm:"not null"`
 }
+
+// Recommendation - películas recomendadas por LLM, persistidas en PostgreSQL
+type Recommendation struct {
+	gorm.Model
+	UserID   uint `gorm:"index"`
+	TMDBID   int  `gorm:"not null"`
+	Title    string `gorm:"not null"`
+}
