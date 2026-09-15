@@ -166,7 +166,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			prompt += "- " + t + "\n"
 		}
 		prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
-		prompt += "Devuelve UNICAMENTE un JSON con el formato exacto: {\"movies\": [\"Title1\", \"Title2\"]}. "
+		prompt += "Devuelve UNICAMENTE un JSON con un solo título: {\"movies\": [\"Title1\"]}. "
 		prompt +="No incluyas texto adicional, explicaciones o razones, solo el JSON."
 
 		// 4. Llamar a Groq con prompt personalizado
