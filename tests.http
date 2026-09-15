@@ -1,6 +1,9 @@
 ### Buscar peliculas
 GET http://localhost:8080/search?q=El+mago+de
 
+### Detallar una pelicula
+Get http://localhost:8080/movies/53759
+
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
 Content-Type: application/json

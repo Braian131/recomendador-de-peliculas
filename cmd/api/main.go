@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"os"
+	"strconv"
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
@@ -56,6 +57,25 @@ func main() {
 			return
 		}
 		c.JSON(http.StatusOK, movies)
+	})
+
+	// Ruta para obtener detalles de una película por ID
+	r.GET("/movies/:id", func(c *gin.Context) {
+		id, err := strconv.Atoi(c.Param("id"))
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "ID inválido"})
+			return
+		}
+		movie, err := services.GetTMDBMovieByID(id)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
+			return
+		}
+		if movie == nil {
+			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
+			return
+		}
+		c.JSON(http.StatusOK, movie)
 	})
 
 	// Ruta de salud
