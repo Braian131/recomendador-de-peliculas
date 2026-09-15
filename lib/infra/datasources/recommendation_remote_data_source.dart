@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:movie_app/core/constants/api_constants.dart';
+import 'package:movie_app/core/network/dio_client.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 
 abstract class RecommendationRemoteDataSource {
@@ -10,12 +12,13 @@ class RecommendationRemoteDataSourceImpl
     implements RecommendationRemoteDataSource {
   final Dio _dio;
 
-  RecommendationRemoteDataSourceImpl({Dio? dio}) : _dio = dio ?? Dio();
+  RecommendationRemoteDataSourceImpl({Dio? dio, String? Function()? tokenGetter})
+      : _dio = dio ?? createDioClient(tokenGetter: tokenGetter);
 
   @override
   Future<RecommendationEntity> generateRecommendations(String userId) async {
     final response = await _dio.post(
-      '/recommendations',
+      ApiConstants.recommendationsPostEndpoint,
       data: {'user_id': userId},
     );
     return RecommendationEntity.fromJson(response.data);
@@ -24,7 +27,7 @@ class RecommendationRemoteDataSourceImpl
   @override
   Future<RecommendationEntity> getRecommendations(String id) async {
     final response = await _dio.get(
-      '/recommendations/$id',
+      '${ApiConstants.recommendationsGetEndpoint}',
     );
     return RecommendationEntity.fromJson(response.data);
   }

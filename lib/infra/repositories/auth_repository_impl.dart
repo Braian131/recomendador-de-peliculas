@@ -8,9 +8,9 @@ class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource _dataSource;
   late final SharedPreferencesHelper _sharedPreferences;
 
-  AuthRepositoryImpl({AuthRemoteDataSource? dataSource})
-      : _dataSource = dataSource ?? AuthRemoteDataSourceImpl(),
-        _sharedPreferences = SharedPreferencesHelper();
+  AuthRepositoryImpl({AuthRemoteDataSource? dataSource, SharedPreferencesHelper? sharedPreferences})
+      : _dataSource = dataSource ?? AuthRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken()),
+        _sharedPreferences = sharedPreferences ?? SharedPreferencesHelper();
 
   SharedPreferencesHelper get sharedPreferences => _sharedPreferences;
 

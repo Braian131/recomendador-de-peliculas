@@ -1,88 +1,60 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
-import 'package:movie_app/features/auth/auth_provider.dart';
+import 'package:movie_app/domain/usecases/search_usecase.dart';
 
-final homeProvider = StateNotifierProvider<HomeStateNotifier, HomeState>((ref) {
-  final repository = ref.watch(authRepositoryProvider);
+final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
+  final searchUsecase = ref.watch(searchUsecaseProvider);
+  final authRepository = ref.watch(authRepositoryProvider);
   return HomeStateNotifier(
-    repository: repository,
+    searchUsecase: searchUsecase,
+    authRepository: authRepository,
   );
 });
 
-final searchQueryProvider = StateProvider<String>((ref) => '');
-
-class HomeStateNotifier extends StateNotifier<HomeState> {
-  final AuthRepository _repository;
+class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
+  final SearchUsecase _searchUsecase;
+  final AuthRepository _authRepository;
 
   HomeStateNotifier({
-    required AuthRepository repository,
-  })  : _repository = repository,
-        super(const HomeState.initial());
+    required SearchUsecase searchUsecase,
+    required AuthRepository authRepository,
+  })  : _searchUsecase = searchUsecase,
+        _authRepository = authRepository,
+        super(const AsyncValue.data([]));
 
   Future<void> searchMovies(String query) async {
-    state = const HomeState.loading();
-    final results = await _repository.searchMovies(query);
-    state = HomeState.success(results);
-  }
+    if (query.trim().isEmpty) {
+      state = const AsyncValue.data([]);
+      return;
+    }
 
-  Future<void> toggleFavorite(MovieEntity movie) async {
-    final currentFavorites = state.favorites;
-    final isCurrentlyFavorite =
-        currentFavorites.any((m) => m.id == movie.id);
-
-    if (isCurrentlyFavorite) {
-      final updated =
-          currentFavorites.where((m) => m.id != movie.id).toList();
-      await _repository.toggleFavoriteMovie(movie);
-      state = state.copyWith(favorites: updated);
-    } else {
-      await _repository.toggleFavoriteMovie(movie);
-      state = state.copyWith(favorites: [movie, ...currentFavorites]);
+    state = const AsyncValue.loading();
+    try {
+      final results = await _searchUsecase(query.trim());
+      state = AsyncValue.data(results);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
     }
   }
 
-  Future<List<MovieEntity>> getFavorites() async {
-    return await _repository.getFavoriteMovies();
+  Future<void> toggleFavorite(MovieEntity movie) async {
+    final currentMovies = state.value ?? [];
+    final index = currentMovies.indexWhere((m) => m.id == movie.id);
+    if (index == -1) return;
+
+    final currentMovie = currentMovies[index];
+    final updatedMovie = currentMovie.copyWith(isFavorite: !currentMovie.isFavorite);
+    final updatedMovies = [...currentMovies];
+    updatedMovies[index] = updatedMovie;
+    state = AsyncValue.data(updatedMovies);
+
+    try {
+      await _authRepository.toggleFavoriteMovie(movie);
+    } catch (e, stack) {
+      state = AsyncValue.data(currentMovies);
+      rethrow;
+    }
   }
 }
-
-class HomeState {
-  final AuthStateStatus status;
-  final List<MovieEntity> movies;
-  final List<MovieEntity> favorites;
-
-  const HomeState({
-    required this.status,
-    required this.movies,
-    required this.favorites,
-  });
-
-  const HomeState.initial()
-      : status = AuthStateStatus.unauthenticated,
-        movies = const [],
-        favorites = const [];
-
-  const HomeState.loading()
-      : status = AuthStateStatus.loading,
-        movies = const [],
-        favorites = const [];
-
-  const HomeState.success(this.movies)
-      : status = AuthStateStatus.unauthenticated,
-        favorites = const [];
-
-  HomeState copyWith({
-    AuthStateStatus? status,
-    List<MovieEntity>? movies,
-    List<MovieEntity>? favorites,
-  }) {
-    return HomeState(
-      status: status ?? this.status,
-      movies: movies ?? this.movies,
-      favorites: favorites ?? this.favorites,
-    );
-  }
-}
-
-enum AuthStateStatus { unauthenticated, authenticated, loading }

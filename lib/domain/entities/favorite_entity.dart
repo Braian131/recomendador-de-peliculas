@@ -18,12 +18,17 @@ class FavoriteEntity {
   }
 
   factory FavoriteEntity.fromMap(Map<String, dynamic> map) {
+    // Handle both possible field names from API
+    final movieId = (map['movie_id'] ?? map['id']) as String;
+    final movieTitle = map['movie_title'] as String;
+    final favoritedAtStr = map['favorited_at'] as String?;
+
     return FavoriteEntity(
       movie: MovieEntity(
-        id: map['movie_id'] as String,
-        title: map['movie_title'] as String,
+        id: movieId,
+        title: movieTitle,
       ),
-      favoritedAt: DateTime.parse(map['favorited_at'] as String),
+      favoritedAt: favoritedAtStr != null ? DateTime.parse(favoritedAtStr) : DateTime.now(),
     );
   }
 }

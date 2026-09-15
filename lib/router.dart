@@ -1,36 +1,74 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/auth/login_page.dart';
-import 'package:movie_app/features/home/home_page.dart';
+import 'package:movie_app/features/auth/register_page.dart';
 import 'package:movie_app/features/favorites/favorites_page.dart';
+import 'package:movie_app/features/home/home_page.dart';
+import 'package:movie_app/features/home/main_shell.dart';
+import 'package:movie_app/features/profile/profile_page.dart';
 import 'package:movie_app/features/recommendations/recommendations_page.dart';
 
+class _AuthChangeNotifier extends ChangeNotifier {
+  _AuthChangeNotifier(this.ref) {
+    ref.listen(authProvider, (_, __) => notifyListeners());
+  }
+
+  final Ref ref;
+}
+
 final GoRouter router = GoRouter(
+  initialLocation: '/home',
   routes: [
     GoRoute(
       path: '/auth/login',
-      name: AuthRoute.login.name,
+      name: 'login',
       builder: (context, state) => const LoginPage(),
     ),
     GoRoute(
-      path: '/home',
-      name: HomeRoute.home.name,
-      builder: (context, state) => const HomePage(),
+      path: '/auth/register',
+      name: 'register',
+      builder: (context, state) => const RegisterPage(),
     ),
-    GoRoute(
-      path: '/favorites',
-      name: FavoritesRoute.favorites.name,
-      builder: (context, state) => const FavoritesPage(),
-    ),
-    GoRoute(
-      path: '/recommendations',
-      name: RecommendationsRoute.recommendations.name,
-      builder: (context, state) => const RecommendationsPage(),
+    ShellRoute(
+      builder: (context, state, child) => MainShell(child: child),
+      routes: [
+        GoRoute(
+          path: '/home',
+          name: 'home',
+          builder: (context, state) => const HomePage(),
+        ),
+        GoRoute(
+          path: '/favorites',
+          name: 'favorites',
+          builder: (context, state) => const FavoritesPage(),
+        ),
+        GoRoute(
+          path: '/recommendations',
+          name: 'recommendations',
+          builder: (context, state) => const RecommendationsPage(),
+        ),
+        GoRoute(
+          path: '/profile',
+          name: 'profile',
+          builder: (context, state) => const ProfilePage(),
+        ),
+      ],
     ),
   ],
-  initialLocation: '/auth/login',
-);
+  redirect: (context, state) {
+    final container = ProviderScope.containerOf(context);
+    final authState = container.read(authProvider);
+    final loggedIn = authState.isAuthenticated;
+    final location = state.matchedLocation;
+    final isAuthRoute = location.startsWith('/auth');
+    final isProtected = ['/favorites', '/recommendations', '/profile']
+        .any((p) => location.startsWith(p));
 
-enum AuthRoute { login }
-enum HomeRoute { home }
-enum FavoritesRoute { favorites }
-enum RecommendationsRoute { recommendations }
+    if (!loggedIn && isProtected) return '/auth/login';
+    if (loggedIn && isAuthRoute) return '/home';
+    return null;
+  },
+  refreshListenable: Provider((ref) => _AuthChangeNotifier(ref)),
+);

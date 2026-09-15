@@ -1,6 +1,0 @@
-Analyzing SistemaRecomendacion...                               
-
-warning • Unused import: 'package:movie_app/core/providers.dart'. Try removing the import directive • lib/features/favorites/favorites_provider.dart:2:8 • unused_import
-warning • Unused import: 'package:movie_app/core/providers.dart'. Try removing the import directive • lib/features/home/home_provider.dart:2:8 • unused_import
-warning • Unused import: 'package:movie_app/core/providers.dart'. Try removing the import directive • lib/features/recommendations/recommendations_provider.dart:3:8 • unused_import
-

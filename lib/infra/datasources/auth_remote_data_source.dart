@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:movie_app/core/constants/api_constants.dart';
+import 'package:movie_app/core/network/dio_client.dart';
 import 'package:movie_app/domain/entities/user_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 
@@ -14,7 +15,8 @@ abstract class AuthRemoteDataSource {
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   final Dio _dio;
 
-  AuthRemoteDataSourceImpl({Dio? dio}) : _dio = dio ?? Dio();
+  AuthRemoteDataSourceImpl({Dio? dio, String? Function()? tokenGetter})
+      : _dio = dio ?? createDioClient(tokenGetter: tokenGetter);
 
   @override
   Future<UserEntity> login(String username, String password) async {
@@ -47,13 +49,24 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   @override
   Future<void> toggleFavoriteMovie(MovieEntity movie) async {
-    // TODO: Implement POST/DELETE /favorites endpoint
-    // For now, just mark as processed
+    await _dio.post(
+      ApiConstants.favoritesPostEndpoint,
+      data: {
+        'user_id': '1',
+        'movie_title': movie.title,
+        'movie_id': movie.id,
+      },
+    );
   }
 
   @override
   Future<List<MovieEntity>> getFavoriteMovies() async {
-    // TODO: Implement GET /favorites?user_id= endpoint
+    final response = await _dio.get(
+      ApiConstants.favoritesGetEndpoint,
+    );
+    if (response.data is List) {
+      return (response.data as List).map((json) => MovieEntity.fromJson(json)).toList();
+    }
     return [];
   }
 }

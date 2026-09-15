@@ -8,11 +8,9 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
   final FavoriteRemoteDataSource _dataSource;
   late final SharedPreferencesHelper _sharedPreferences;
 
-  FavoriteRepositoryImpl({FavoriteRemoteDataSource? dataSource})
-      : _dataSource = dataSource ?? FavoriteRemoteDataSourceImpl(),
-        _sharedPreferences = SharedPreferencesHelper();
-
-  SharedPreferencesHelper get sharedPreferences => _sharedPreferences;
+  FavoriteRepositoryImpl({FavoriteRemoteDataSource? dataSource, SharedPreferencesHelper? sharedPreferences})
+      : _dataSource = dataSource ?? FavoriteRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken()),
+        _sharedPreferences = sharedPreferences ?? SharedPreferencesHelper();
 
   @override
   Future<List<FavoriteEntity>> getFavorites() async {
@@ -22,12 +20,10 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
   @override
   Future<void> addFavorite(MovieEntity movie) async {
     await _dataSource.addFavorite(movie);
-    await sharedPreferences.saveFavorite(movie.id);
   }
 
   @override
   Future<void> removeFavorite(String movieId) async {
     await _dataSource.removeFavorite(movieId);
-    await sharedPreferences.removeFavorite(movieId);
   }
 }

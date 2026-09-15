@@ -1,18 +1,24 @@
 Analyzing SistemaRecomendacion...                               
 
-warning • The value of the field '_sharedPreferences' isn't used. Try removing the field, or using it • lib/features/favorites/favorites_provider.dart:23:33 • unused_field
-warning • The value of the field '_sharedPreferences' isn't used. Try removing the field, or using it • lib/features/home/home_provider.dart:20:33 • unused_field
-warning • A value for optional parameter 'key' isn't ever given. Try removing the unused parameter • lib/features/recommendations/recommendations_bottom_sheet.dart:85:36 • unused_element_parameter
-warning • A value for optional parameter 'key' isn't ever given. Try removing the unused parameter • lib/features/recommendations/recommendations_bottom_sheet.dart:92:48 • unused_element_parameter
-warning • A value for optional parameter 'key' isn't ever given. Try removing the unused parameter • lib/features/recommendations/recommendations_bottom_sheet.dart:98:36 • unused_element_parameter
-warning • The value of the field '_sharedPreferences' isn't used. Try removing the field, or using it • lib/features/recommendations/recommendations_provider.dart:25:33 • unused_field
-warning • Unused import: 'package:movie_app/core/errors/app_error.dart'. Try removing the import directive • lib/infra/datasources/auth_remote_data_source.dart:3:8 • unused_import
-warning • Unused import: 'package:movie_app/domain/repositories/auth_repository_interface.dart'. Try removing the import directive • lib/infra/datasources/auth_remote_data_source.dart:6:8 • unused_import
-warning • Unused import: 'package:movie_app/core/errors/app_error.dart'. Try removing the import directive • lib/infra/datasources/favorite_remote_data_source.dart:3:8 • unused_import
-warning • Unused import: 'package:movie_app/domain/repositories/favorite_repository_interface.dart'. Try removing the import directive • lib/infra/datasources/favorite_remote_data_source.dart:6:8 • unused_import
-warning • Unused import: 'package:movie_app/core/constants/api_constants.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:2:8 • unused_import
-warning • Unused import: 'package:movie_app/core/errors/app_error.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:3:8 • unused_import
-warning • Unused import: 'package:movie_app/domain/entities/movie_entity.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:4:8 • unused_import
-warning • Unused import: 'package:movie_app/domain/repositories/recommendation_repository_interface.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:6:8 • unused_import
-warning • Unused import: 'package:go_router/go_router.dart'. Try removing the import directive • lib/main.dart:3:8 • unused_import
+warning • Unused import: 'package:movie_app/features/auth/register_page.dart'. Try removing the import directive • lib/features/auth/login_page.dart:7:8 • unused_import
+  error • The argument type 'UserEntity' can't be assigned to the parameter type 'String'.  • lib/features/auth/login_page.dart:41:45 • argument_type_not_assignable
+  error • 2 positional arguments expected by 'login', but 1 found. Try adding the missing arguments • lib/features/auth/login_page.dart:41:49 • not_enough_positional_arguments
+  error • The argument type 'UserEntity' can't be assigned to the parameter type 'String'.  • lib/features/auth/register_page.dart:43:48 • argument_type_not_assignable
+  error • 2 positional arguments expected by 'register', but 1 found. Try adding the missing arguments • lib/features/auth/register_page.dart:43:52 • not_enough_positional_arguments
+  error • Undefined class 'FavoriteRepository'. Try changing the name to the name of an existing class, or creating a class with the name 'FavoriteRepository' • lib/features/favorites/favorites_provider.dart:11:9 • undefined_class
+  error • Undefined class 'FavoriteRepository'. Try changing the name to the name of an existing class, or creating a class with the name 'FavoriteRepository' • lib/features/favorites/favorites_provider.dart:13:36 • undefined_class
+warning • The stack trace variable 'stack' isn't used and can be removed. Try removing the stack trace variable, or using it • lib/features/favorites/favorites_provider.dart:34:17 • unused_catch_stack
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:31:16 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:41:14 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:47:33 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:73:35 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:88:38 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/home/home_page.dart:162:51 • undefined_identifier
+warning • The stack trace variable 'stack' isn't used and can be removed. Try removing the stack trace variable, or using it • lib/features/home/home_provider.dart:55:17 • unused_catch_stack
+warning • Unused import: 'package:movie_app/core/providers.dart'. Try removing the import directive • lib/features/home/main_shell.dart:4:8 • unused_import
+warning • The value of the field '_sharedPreferences' isn't used. Try removing the field, or using it • lib/infra/repositories/favorite_repository_impl.dart:9:38 • unused_field
+warning • The value of the field '_sharedPreferences' isn't used. Try removing the field, or using it • lib/infra/repositories/recommendation_repository_impl.dart:9:38 • unused_field
+  error • Classes can only extend other classes. Try specifying a different superclass, or removing the extends clause • lib/router.dart:13:35 • extends_non_class
+  error • The method 'notifyListeners' isn't defined for the type '_AuthChangeNotifier'. Try correcting the name to the name of an existing method, or defining a method named 'notifyListeners' • lib/router.dart:15:41 • undefined_method
+  error • The argument type 'Provider<_AuthChangeNotifier>' can't be assigned to the parameter type 'Listenable?'.  • lib/router.dart:73:22 • argument_type_not_assignable
 

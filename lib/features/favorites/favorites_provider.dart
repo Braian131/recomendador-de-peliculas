@@ -1,79 +1,39 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
-import 'package:movie_app/domain/entities/movie_entity.dart';
-import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
-import 'package:movie_app/infra/repositories/favorite_repository_impl.dart';
 
-final favoritesProvider = StateNotifierProvider<FavoriteStateNotifier, FavoriteState>((ref) {
+final favoritesProvider = StateNotifierProvider<FavoritesStateNotifier, AsyncValue<List<FavoriteEntity>>>((ref) {
   final repository = ref.watch(favoriteRepositoryProvider);
-  return FavoriteStateNotifier(
-    repository: repository,
-  );
+  return FavoritesStateNotifier(repository: repository);
 });
 
-final favoriteRepositoryProvider = Provider<FavoriteRepository>((ref) {
-  return FavoriteRepositoryImpl();
-});
-
-class FavoriteStateNotifier extends StateNotifier<FavoriteState> {
+class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<FavoriteEntity>>> {
   final FavoriteRepository _repository;
 
-  FavoriteStateNotifier({
-    required FavoriteRepository repository,
-  })  : _repository = repository,
-        super(const FavoriteState.initial());
+  FavoritesStateNotifier({required FavoriteRepository repository})
+      : _repository = repository,
+        super(const AsyncValue.data([]));
 
   Future<void> loadFavorites() async {
-    final favorites = await _repository.getFavorites();
-    state = FavoriteState.loaded(favorites);
+    state = const AsyncValue.loading();
+    try {
+      final favorites = await _repository.getFavorites();
+      state = AsyncValue.data(favorites);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
+    }
   }
 
-  Future<void> toggleFavorite(MovieEntity movie) async {
-    final currentFavorites = state.maybeWhen(
-      loaded: (favorites) => favorites,
-      orElse: () => <FavoriteEntity>[],
-    );
+  Future<void> removeFavorite(String movieId) async {
+    final currentFavorites = state.value ?? [];
+    final updated = currentFavorites.where((f) => f.movie.id != movieId).toList();
+    state = AsyncValue.data(updated);
 
-    final isCurrentlyFavorite =
-        currentFavorites.any((f) => f.movie.id == movie.id);
-
-    if (isCurrentlyFavorite) {
-      await _repository.removeFavorite(movie.id);
-      final updated =
-          currentFavorites.where((f) => f.movie.id != movie.id).toList();
-      state = FavoriteState.loaded(updated);
-    } else {
-      await _repository.addFavorite(movie);
-      state = FavoriteState.loaded([
-        ...currentFavorites,
-        FavoriteEntity(movie: movie),
-      ]);
+    try {
+      await _repository.removeFavorite(movieId);
+    } catch (e, stack) {
+      state = AsyncValue.data(currentFavorites);
+      rethrow;
     }
   }
 }
-
-class FavoriteState {
-  final FavoriteStateStatus status;
-  final List<FavoriteEntity> favorites;
-
-  const FavoriteState.initial()
-      : status = FavoriteStateStatus.initial,
-        favorites = const [];
-
-  const FavoriteState.loaded(this.favorites)
-      : status = FavoriteStateStatus.loaded;
-
-  T maybeWhen<T>({
-    required T Function(List<FavoriteEntity> favorites) loaded,
-    required T Function() orElse,
-  }) {
-    switch (status) {
-      case FavoriteStateStatus.loaded:
-        return loaded(favorites);
-      default:
-        return orElse();
-    }
-  }
-}
-
-enum FavoriteStateStatus { initial, loaded }

@@ -2,7 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:movie_app/core/constants/api_constants.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
-Dio createDioClient() {
+typedef TokenGetter = String? Function();
+
+Dio createDioClient({TokenGetter? tokenGetter}) {
   final dio = Dio(BaseOptions(
     baseUrl: ApiConstants.baseUrl,
     connectTimeout: const Duration(seconds: 30),
@@ -12,7 +14,17 @@ Dio createDioClient() {
 
   dio.interceptors.add(
     InterceptorsWrapper(
+      onRequest: (options, handler) {
+        final token = tokenGetter?.call();
+        if (token != null && token.isNotEmpty) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+        handler.next(options);
+      },
       onError: (DioException error, ErrorInterceptorHandler handler) {
+        if (error.response?.statusCode == 401) {
+          // Token expired or invalid - will be handled by router refresh
+        }
         handler.next(error);
       },
       onResponse: (Response<dynamic> response, ResponseInterceptorHandler handler) {
