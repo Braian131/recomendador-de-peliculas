@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/user_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/infra/repositories/auth_repository_impl.dart';

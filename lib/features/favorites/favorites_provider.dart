@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
@@ -63,7 +64,7 @@ class FavoriteState {
 
   const FavoriteState.initial()
       : status = FavoriteStateStatus.initial,
-        favorites = [];
+        favorites = const [];
 
   const FavoriteState.loaded(this.favorites)
       : status = FavoriteStateStatus.loaded;

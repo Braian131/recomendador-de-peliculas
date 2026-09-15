@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/features/recommendations/recommendations_provider.dart';
+import 'package:movie_app/domain/entities/recommendation_entity.dart';
 
 class RecommendationsPage extends ConsumerWidget {
   const RecommendationsPage({super.key});

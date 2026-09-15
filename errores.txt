@@ -1,25 +1,5 @@
 Analyzing SistemaRecomendacion...                               
 
-  error • Functions must have an explicit list of parameters. Try adding a parameter list • lib/core/network/dio_client.dart:13:1 • missing_function_parameters
-  error • The name 'dio' is already defined. Try renaming one of the declarations • lib/core/network/dio_client.dart:13:1 • duplicate_definition
-  error • A function body must be provided. Try adding a function body • lib/core/network/dio_client.dart:13:4 • missing_function_body
-  error • Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it • lib/core/network/dio_client.dart:13:4 • expected_executable
-  error • Functions must have an explicit list of parameters. Try adding a parameter list • lib/core/network/dio_client.dart:13:5 • missing_function_parameters
-  error • A function body must be provided. Try adding a function body • lib/core/network/dio_client.dart:13:17 • missing_function_body
-  error • Expected a method, getter, setter or operator declaration. This appears to be incomplete code. Try removing it or completing it • lib/core/network/dio_client.dart:13:17 • expected_executable
-  error • Named parameters must be enclosed in curly braces ('{' and '}'). Try surrounding the named parameters in curly braces • lib/core/network/dio_client.dart:15:12 • named_parameter_outside_group
-  error • Abstract classes can't be instantiated. Try creating an instance of a concrete subtype • lib/core/network/dio_client.dart:20:24 • instantiate_abstract_class
-  error • The argument type 'AppException' can't be assigned to the parameter type 'DioException'.  • lib/core/network/dio_client.dart:20:24 • argument_type_not_assignable
-  error • Abstract classes can't be instantiated. Try creating an instance of a concrete subtype • lib/core/network/dio_client.dart:23:24 • instantiate_abstract_class
-  error • The argument type 'AppException' can't be assigned to the parameter type 'DioException'.  • lib/core/network/dio_client.dart:23:24 • argument_type_not_assignable
-  error • Abstract classes can't be instantiated. Try creating an instance of a concrete subtype • lib/core/network/dio_client.dart:26:24 • instantiate_abstract_class
-  error • The argument type 'AppException' can't be assigned to the parameter type 'DioException'.  • lib/core/network/dio_client.dart:26:24 • argument_type_not_assignable
-  error • Abstract classes can't be instantiated. Try creating an instance of a concrete subtype • lib/core/network/dio_client.dart:32:24 • instantiate_abstract_class
-  error • The argument type 'AppException' can't be assigned to the parameter type 'DioException'.  • lib/core/network/dio_client.dart:32:24 • argument_type_not_assignable
-  error • Abstract classes can't be instantiated. Try creating an instance of a concrete subtype • lib/core/network/dio_client.dart:35:24 • instantiate_abstract_class
-  error • The argument type 'AppException' can't be assigned to the parameter type 'DioException'.  • lib/core/network/dio_client.dart:35:24 • argument_type_not_assignable
-  error • Named parameters must be enclosed in curly braces ('{' and '}'). Try surrounding the named parameters in curly braces • lib/core/network/dio_client.dart:39:15 • named_parameter_outside_group
-  error • A function body must be provided. Try adding a function body • lib/core/network/dio_client.dart:43:2 • missing_function_body
   error • Target of URI doesn't exist: 'package:flutter_riverpod/flutter_riverpod.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist • lib/core/providers.dart:1:8 • uri_does_not_exist
   error • The function 'Provider' isn't defined. Try importing the library that defines 'Provider', correcting the name to the name of an existing function, or defining a function named 'Provider' • lib/core/providers.dart:4:35 • undefined_function
   error • Target of URI doesn't exist: 'package:flutter_riverpod/flutter_riverpod.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist • lib/features/auth/auth_provider.dart:1:8 • uri_does_not_exist
@@ -112,8 +92,6 @@ warning • Unused import: 'package:movie_app/core/constants/api_constants.dart'
 warning • Unused import: 'package:movie_app/core/errors/app_error.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:3:8 • unused_import
 warning • Unused import: 'package:movie_app/domain/entities/movie_entity.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:4:8 • unused_import
 warning • Unused import: 'package:movie_app/domain/repositories/recommendation_repository_interface.dart'. Try removing the import directive • lib/infra/datasources/recommendation_remote_data_source.dart:6:8 • unused_import
-  error • A value of type 'SharedPreferencesHelper?' can't be returned from the function 'sharedPreferences' because it has a return type of 'SharedPreferencesHelper' • lib/infra/repositories/auth_repository_impl.dart:16:12 • return_of_invalid_type
-  error • A value of type 'SharedPreferencesHelper?' can't be returned from the function 'sharedPreferences' because it has a return type of 'SharedPreferencesHelper' • lib/infra/repositories/favorite_repository_impl.dart:16:12 • return_of_invalid_type
   error • Target of URI doesn't exist: 'package:flutter_riverpod/flutter_riverpod.dart'. Try creating the file referenced by the URI, or try using a URI for a file that does exist • lib/main.dart:2:8 • uri_does_not_exist
   error • The name 'ProviderScope' isn't a class. Try correcting the name to match an existing class • lib/main.dart:8:11 • creation_with_non_type
 

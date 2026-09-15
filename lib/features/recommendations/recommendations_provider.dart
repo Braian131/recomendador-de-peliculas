@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/repositories/recommendation_repository_impl.dart';
@@ -36,7 +37,9 @@ class RecommendationStateNotifier extends StateNotifier<RecommendationState> {
     _pollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
       final currentState = state;
       final currentId = currentState.maybeWhen(
-        loaded: (id) => id,
+        loaded: (rec) => rec.id,
+        loading: () => '',
+        error: (_) => '',
         orElse: () => '',
       );
       if (currentId.isNotEmpty && currentId == id) {
@@ -85,6 +88,12 @@ class RecommendationState {
   final RecommendationEntity? recommendation;
   final String? error;
 
+  const RecommendationState({
+    required this.status,
+    this.recommendation,
+    this.error,
+  });
+
   const RecommendationState.initial()
       : status = RecommendationStateStatus.initial,
         recommendation = null,
@@ -104,12 +113,18 @@ class RecommendationState {
         recommendation = null;
 
   T maybeWhen<T>({
-    required T Function(String id) loaded,
+    required T Function(RecommendationEntity recommendation) loaded,
+    required T Function() loading,
+    required T Function(String error) error,
     required T Function() orElse,
   }) {
     switch (status) {
       case RecommendationStateStatus.loaded:
-        return loaded(recommendation!.id);
+        return loaded(recommendation!);
+      case RecommendationStateStatus.loading:
+        return loading();
+      case RecommendationStateStatus.error:
+        return error(this.error!);
       default:
         return orElse();
     }
