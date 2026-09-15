@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/repositories/recommendation_repository_impl.dart';
