@@ -1,3 +1,4 @@
+import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';

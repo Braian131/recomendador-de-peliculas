@@ -20,8 +20,8 @@ class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<FavoriteEntit
     try {
       final favorites = await _repository.getFavorites();
       state = AsyncValue.data(favorites);
-    } catch (e) {
-      state = AsyncValue.error(e);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
     }
   }
 

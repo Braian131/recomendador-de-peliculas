@@ -34,8 +34,8 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
     try {
       final results = await _searchUsecase(query.trim());
       state = AsyncValue.data(results);
-    } catch (e) {
-      state = AsyncValue.error(e);
+    } catch (e, stack) {
+      state = AsyncValue.error(e, stack);
     }
   }
 
