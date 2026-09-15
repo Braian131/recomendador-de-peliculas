@@ -1,25 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/user_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/infra/repositories/auth_repository_impl.dart';
 
 final authProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
-  final repository = ref.read(authRepositoryProvider);
+  final repository = ref.watch(authRepositoryProvider);
   return AuthStateNotifier(
     repository: repository,
-    sharedPreferences: ref.read(sharedPreferencesProvider),
+    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
-final authRepositoryProvider = Provider((ref) {
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepositoryImpl();
-});
-
-final sharedPreferencesProvider = Provider((ref) {
-  final helper = SharedPreferencesHelper();
-  helper.init();
-  return helper;
 });
 
 class AuthStateNotifier extends StateNotifier<AuthState> {
@@ -36,14 +30,14 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   Future<void> login(String username, String password) async {
     state = const AuthState.loading();
     final result = await _repository.login(username, password);
-    _sharedPreferences.saveToken(result.token ?? '');
+    await _sharedPreferences.saveToken(result.token ?? '');
     state = AuthState.authenticated(result);
   }
 
   Future<void> register(String username, String password) async {
     state = const AuthState.loading();
     final result = await _repository.register(username, password);
-    _sharedPreferences.saveToken(result.token ?? '');
+    await _sharedPreferences.saveToken(result.token ?? '');
     state = AuthState.authenticated(result);
   }
 
@@ -55,8 +49,6 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   bool get isLoggedIn => state.isAuthenticated;
 }
 
-enum AuthStateStatus { unauthenticated, authenticated, loading }
-
 class AuthState {
   final AuthStateStatus status;
   final UserEntity? user;
@@ -65,16 +57,14 @@ class AuthState {
       : status = AuthStateStatus.unauthenticated,
         user = null;
 
-  const AuthState.authenticated(this.user)
-      : status = AuthStateStatus.authenticated,
-        user = user;
+  const AuthState.loading()
+      : status = AuthStateStatus.loading,
+        user = null;
 
-  AuthState copyWith({AuthStateStatus? status, UserEntity? user}) {
-    return AuthState(
-      status: status ?? this.status,
-      user: user ?? this.user,
-    );
-  }
+  const AuthState.authenticated(this.user)
+      : status = AuthStateStatus.authenticated;
 
   bool get isAuthenticated => status == AuthStateStatus.authenticated;
 }
+
+enum AuthStateStatus { unauthenticated, authenticated, loading }

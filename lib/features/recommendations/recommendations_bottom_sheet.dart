@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:riverpod/r.dart';
-import '../recommendations_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/features/recommendations/recommendations_provider.dart';
 
-class RecommendationsPage extends StatelessWidget {
+class RecommendationsPage extends ConsumerWidget {
   const RecommendationsPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       appBar: AppBar(title: const Text('Recomendaciones IA')),
       body: const Center(child: Text('Recommendations Content')),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          final ref = ref;
           final userId = ref.read(userIdProvider);
           ref.read(recommendationsProvider.notifier).triggerGenerate(userId);
         },
@@ -22,20 +21,19 @@ class RecommendationsPage extends StatelessWidget {
   }
 }
 
-class RecommendationBottomSheet extends StatelessWidget {
+class RecommendationBottomSheet extends ConsumerWidget {
   final String recommendationId;
-  final RecommendationState state;
   final Function(String) onToggleFavorite;
 
   const RecommendationBottomSheet({
     required this.recommendationId,
-    required this.state,
     required this.onToggleFavorite,
-    Key? key,
-  }) : super(key: key);
+    super.key,
+  });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(recommendationsProvider);
     return state.maybeWhen(
       loaded: (rec) => _buildLoadedBottomSheet(context, rec),
       loading: () => const _LoadingBottomSheet(),

@@ -1,3 +1,5 @@
+import 'movie_entity.dart';
+
 class RecommendationEntity {
   final String id;
   final String status;
@@ -18,9 +20,9 @@ class RecommendationEntity {
       movies: (json['movies'] as List?)
           ?.map((m) => MovieEntity.fromJson(m))
           .toList(),
-      generatedAt: generatedAt != null
-          ? DateTime.parse(generatedAt as String)
-          : null,
+      generatedAt: json['generated_at'] != null
+          ? DateTime.parse(json['generated_at'] as String)
+          : DateTime.now(),
     );
   }
 
@@ -29,6 +31,7 @@ class RecommendationEntity {
       'id': id,
       'status': status,
       'movies': movies?.map((m) => m.toJson()).toList(),
+      'generated_at': generatedAt.toIso8601String(),
     };
   }
 }

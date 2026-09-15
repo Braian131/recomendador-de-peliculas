@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'router.dart';
+import 'package:movie_app/router.dart';
 
 void main() {
   runApp(

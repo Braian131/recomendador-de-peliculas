@@ -1,21 +1,19 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
-import 'package:movie_app/core/network/dio_client.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/repositories/recommendation_repository_impl.dart';
 
-final recommendationsProvider =
-    StateNotifierProvider<RecommendationStateNotifier, RecommendationState>((ref) {
-  final repository = ref.read(recommendationRepositoryProvider);
+final recommendationsProvider = StateNotifierProvider<RecommendationStateNotifier, RecommendationState>((ref) {
+  final repository = ref.watch(recommendationRepositoryProvider);
   return RecommendationStateNotifier(
     repository: repository,
-    sharedPreferences: ref.read(sharedPreferencesProvider),
-    ref: ref,
+    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
-final recommendationRepositoryProvider = Provider((ref) {
+final recommendationRepositoryProvider = Provider<RecommendationRepository>((ref) {
   return RecommendationRepositoryImpl();
 });
 
@@ -24,37 +22,29 @@ final userIdProvider = StateProvider<String>((ref) => '1');
 class RecommendationStateNotifier extends StateNotifier<RecommendationState> {
   final RecommendationRepository _repository;
   final SharedPreferencesHelper _sharedPreferences;
-  final Ref _ref;
   Timer? _pollingTimer;
 
   RecommendationStateNotifier({
     required RecommendationRepository repository,
     required SharedPreferencesHelper sharedPreferences,
-    required Ref ref,
   })  : _repository = repository,
         _sharedPreferences = sharedPreferences,
-        _ref = ref,
-        const RecommendationState.initial();
+        super(const RecommendationState.initial());
 
   void startPolling(String id) {
     _pollingTimer?.cancel();
     _pollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      final id = state.maybeWhen(
+      final currentState = state;
+      final currentId = currentState.maybeWhen(
         loaded: (id) => id,
         orElse: () => '',
       );
-      if (id.isNotEmpty) {
+      if (currentId.isNotEmpty && currentId == id) {
         await fetchRecommendations(id);
       }
     });
     // Initial fetch
-    final initialId = state.maybeWhen(
-      loaded: (id) => id,
-      orElse: () => '',
-    );
-    if (initialId.isNotEmpty) {
-      fetchRecommendations(initialId);
-    }
+    fetchRecommendations(id);
   }
 
   void stopPolling() {
@@ -64,31 +54,25 @@ class RecommendationStateNotifier extends StateNotifier<RecommendationState> {
 
   Future<void> fetchRecommendations(String id) async {
     state = const RecommendationState.loading();
-    final result = await _repository.getRecommendations(id);
-    state = RecommendationState.loaded(result);
+    try {
+      final result = await _repository.getRecommendations(id);
+      state = RecommendationState.loaded(result);
+    } catch (e) {
+      state = RecommendationState.error(e.toString());
+    }
   }
 
   Future<void> triggerGenerate(String userId) async {
     state = const RecommendationState.loading();
-    final result = await _repository.generateRecommendations(userId);
-    state = RecommendationState.loaded(result);
-    _startPolling(result.id);
+    try {
+      final result = await _repository.generateRecommendations(userId);
+      state = RecommendationState.loaded(result);
+      startPolling(result.id);
+    } catch (e) {
+      state = RecommendationState.error(e.toString());
+    }
   }
 
-  void _startPolling(String id) {
-    _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      final currentId = state.maybeWhen(
-        loaded: (id) => id,
-        orElse: () => '',
-      );
-      if (currentId == id) {
-        await fetchRecommendations(id);
-      }
-    });
-  }
-
-  @mustCallMe
   @override
   void dispose() {
     stopPolling();
@@ -97,41 +81,39 @@ class RecommendationStateNotifier extends StateNotifier<RecommendationState> {
 }
 
 class RecommendationState {
-  final AuthStateStatus status;
+  final RecommendationStateStatus status;
   final RecommendationEntity? recommendation;
-  final String? currentId; // For polling tracking
+  final String? error;
 
   const RecommendationState.initial()
-      : status = AuthStateStatus.unauthenticated,
+      : status = RecommendationStateStatus.initial,
         recommendation = null,
-        currentId = null;
+        error = null;
 
   const RecommendationState.loading()
-      : status = AuthStateStatus.loading,
+      : status = RecommendationStateStatus.loading,
         recommendation = null,
-        currentId = null;
+        error = null;
 
-  const RecommendationState.loaded(RecommendationEntity recommendation)
-      : status = AuthStateStatus.unauthenticated,
-        recommendation = recommendation,
-        currentId = recommendation.id;
+  const RecommendationState.loaded(this.recommendation)
+      : status = RecommendationStateStatus.loaded,
+        error = null;
 
-  const RecommendationState.error(String message)
-      : status = AuthStateStatus.unauthenticated,
-        recommendation = null,
-        currentId = null;
+  const RecommendationState.error(this.error)
+      : status = RecommendationStateStatus.error,
+        recommendation = null;
 
-  RecommendationState copyWith({
-    AuthStateStatus? status,
-    RecommendationEntity? recommendation,
-    String? currentId,
+  T maybeWhen<T>({
+    required T Function(String id) loaded,
+    required T Function() orElse,
   }) {
-    return RecommendationState(
-      status: status ?? this.status,
-      recommendation: recommendation ?? this.recommendation,
-      currentId: currentId ?? this.currentId,
-    );
+    switch (status) {
+      case RecommendationStateStatus.loaded:
+        return loaded(recommendation!.id);
+      default:
+        return orElse();
+    }
   }
 }
 
-enum AuthStateStatus { unauthenticated, authenticated, loading }
+enum RecommendationStateStatus { initial, loading, loaded, error }

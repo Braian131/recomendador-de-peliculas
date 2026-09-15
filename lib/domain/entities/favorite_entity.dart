@@ -1,3 +1,5 @@
+import 'movie_entity.dart';
+
 class FavoriteEntity {
   final MovieEntity movie;
   final DateTime favoritedAt;

@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
-import 'features/auth/login_page.dart';
-import 'features/home/home_page.dart';
-import 'features/favorites/favorites_page.dart';
-import 'features/recommendations/recommendations_page.dart';
+import 'package:movie_app/features/auth/login_page.dart';
+import 'package:movie_app/features/home/home_page.dart';
+import 'package:movie_app/features/favorites/favorites_page.dart';
+import 'package:movie_app/features/recommendations/recommendations_page.dart';
 
 final GoRouter router = GoRouter(
   routes: [

@@ -1,19 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
+import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/infra/repositories/favorite_repository_impl.dart';
 
-final favoritesProvider =
-    StateNotifierProvider<FavoriteStateNotifier, FavoriteState>((ref) {
-  final repository = ref.read(favoriteRepositoryProvider);
+final favoritesProvider = StateNotifierProvider<FavoriteStateNotifier, FavoriteState>((ref) {
+  final repository = ref.watch(favoriteRepositoryProvider);
   return FavoriteStateNotifier(
     repository: repository,
-    sharedPreferences: ref.read(sharedPreferencesProvider),
+    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
-final favoriteRepositoryProvider = Provider((ref) {
+final favoriteRepositoryProvider = Provider<FavoriteRepository>((ref) {
   return FavoriteRepositoryImpl();
 });
 
@@ -36,7 +36,7 @@ class FavoriteStateNotifier extends StateNotifier<FavoriteState> {
   Future<void> toggleFavorite(MovieEntity movie) async {
     final currentFavorites = state.maybeWhen(
       loaded: (favorites) => favorites,
-      orElse: () => [],
+      orElse: () => <FavoriteEntity>[],
     );
 
     final isCurrentlyFavorite =
@@ -49,32 +49,36 @@ class FavoriteStateNotifier extends StateNotifier<FavoriteState> {
       state = FavoriteState.loaded(updated);
     } else {
       await _repository.addFavorite(movie);
-      state = FavoriteState.loaded([...currentFavorites, FavoriteEntity(movie: movie)]);
+      state = FavoriteState.loaded([
+        ...currentFavorites,
+        FavoriteEntity(movie: movie),
+      ]);
     }
   }
 }
 
 class FavoriteState {
-  final AuthStateStatus status;
+  final FavoriteStateStatus status;
   final List<FavoriteEntity> favorites;
 
   const FavoriteState.initial()
-      : status = AuthStateStatus.unauthenticated,
+      : status = FavoriteStateStatus.initial,
         favorites = [];
 
-  const FavoriteState.loaded(List<FavoriteEntity> favorites)
-      : status = AuthStateStatus.unauthenticated,
-        favorites = favorites;
+  const FavoriteState.loaded(this.favorites)
+      : status = FavoriteStateStatus.loaded;
 
-  FavoriteState copyWith({
-    AuthStateStatus? status,
-    List<FavoriteEntity>? favorites,
+  T maybeWhen<T>({
+    required T Function(List<FavoriteEntity> favorites) loaded,
+    required T Function() orElse,
   }) {
-    return FavoriteState(
-      status: status ?? this.status,
-      favorites: favorites ?? this.favorites,
-    );
+    switch (status) {
+      case FavoriteStateStatus.loaded:
+        return loaded(favorites);
+      default:
+        return orElse();
+    }
   }
 }
 
-enum AuthStateStatus { unauthenticated, authenticated, loading }
+enum FavoriteStateStatus { initial, loaded }

@@ -12,7 +12,7 @@ final Dio dio = Dio(BaseOptions(
 
 dio.interceptors.add(
   InterceptorsWrapper(
-    onError: (DioError error, DioErrorHandler handler) {
+    onError: (DioException error, ErrorInterceptorHandler handler) {
       switch (error.type) {
         case DioExceptionType.connectionTimeout:
         case DioExceptionType.sendTimeout:
@@ -22,21 +22,21 @@ dio.interceptors.add(
         case DioExceptionType.connectionError:
           handler.next(AppException('Error de conexión', error));
           return;
-        case DioExceptionType.receiveError:
-          handler.next(AppException('Error de respuesta', error));
-          return;
         case DioExceptionType.badResponse:
           handler.next(AppException(
-            'Error del servidor: ${error.responseStatusCode}',
+            'Error del servidor: ${error.response?.statusCode}',
             error,
           ));
+          return;
+        case DioExceptionType.cancel:
+          handler.next(AppException('Solicitud cancelada', error));
           return;
         default:
           handler.next(AppException('Error inesperado', error));
           return;
       }
     },
-    onResponse: (Response<dynamic> response, DioErrorHandler handler) {
+    onResponse: (Response<dynamic> response, ResponseInterceptorHandler handler) {
       handler.next(response);
     },
   ),

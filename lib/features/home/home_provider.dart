@@ -1,16 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
-import 'package:movie_app/core/network/dio_client.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/infra/repositories/auth_repository_impl.dart';
 
-final homeProvider =
-    StateNotifierProvider<HomeStateNotifier, HomeState>((ref) {
-  final repository = ref.read(authRepositoryProvider);
+final homeProvider = StateNotifierProvider<HomeStateNotifier, HomeState>((ref) {
+  final repository = ref.watch(authRepositoryProvider);
   return HomeStateNotifier(
     repository: repository,
-    sharedPreferences: ref.read(sharedPreferencesProvider),
+    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
@@ -69,15 +67,9 @@ class HomeState {
         movies = [],
         favorites = [];
 
-  const HomeState.success(List<MovieEntity> movies)
+  const HomeState.success(this.movies)
       : status = AuthStateStatus.unauthenticated,
-        movies = movies,
         favorites = [];
-
-  const HomeState.favorites(List<MovieEntity> favorites)
-      : status = AuthStateStatus.unauthenticated,
-        movies = [],
-        favorites = favorites;
 
   HomeState copyWith({
     AuthStateStatus? status,
