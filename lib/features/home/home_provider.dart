@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -9,7 +8,6 @@ final homeProvider = StateNotifierProvider<HomeStateNotifier, HomeState>((ref) {
   final repository = ref.watch(authRepositoryProvider);
   return HomeStateNotifier(
     repository: repository,
-    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
@@ -17,13 +15,10 @@ final searchQueryProvider = StateProvider<String>((ref) => '');
 
 class HomeStateNotifier extends StateNotifier<HomeState> {
   final AuthRepository _repository;
-  final SharedPreferencesHelper _sharedPreferences;
 
   HomeStateNotifier({
     required AuthRepository repository,
-    required SharedPreferencesHelper sharedPreferences,
   })  : _repository = repository,
-        _sharedPreferences = sharedPreferences,
         super(const HomeState.initial());
 
   Future<void> searchMovies(String query) async {

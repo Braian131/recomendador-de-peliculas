@@ -1,9 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:movie_app/core/constants/api_constants.dart';
-import 'package:movie_app/core/errors/app_error.dart';
-import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
-import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 
 abstract class RecommendationRemoteDataSource {
   Future<RecommendationEntity> generateRecommendations(String userId);

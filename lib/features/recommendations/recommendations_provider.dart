@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/recommendation_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/repositories/recommendation_repository_impl.dart';
@@ -10,7 +9,6 @@ final recommendationsProvider = StateNotifierProvider<RecommendationStateNotifie
   final repository = ref.watch(recommendationRepositoryProvider);
   return RecommendationStateNotifier(
     repository: repository,
-    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
@@ -22,14 +20,11 @@ final userIdProvider = StateProvider<String>((ref) => '1');
 
 class RecommendationStateNotifier extends StateNotifier<RecommendationState> {
   final RecommendationRepository _repository;
-  final SharedPreferencesHelper _sharedPreferences;
   Timer? _pollingTimer;
 
   RecommendationStateNotifier({
     required RecommendationRepository repository,
-    required SharedPreferencesHelper sharedPreferences,
   })  : _repository = repository,
-        _sharedPreferences = sharedPreferences,
         super(const RecommendationState.initial());
 
   void startPolling(String id) {

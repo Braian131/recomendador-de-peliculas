@@ -82,20 +82,20 @@ class RecommendationBottomSheet extends ConsumerWidget {
 }
 
 class _LoadingBottomSheet extends StatelessWidget {
-  const _LoadingBottomSheet({super.key});
+  const _LoadingBottomSheet();
   @override
   Widget build(BuildContext context) => const Center(child: CircularProgressIndicator());
 }
 
 class _ErrorBottomSheet extends StatelessWidget {
   final String message;
-  const _ErrorBottomSheet(this.message, {super.key});
+  const _ErrorBottomSheet(this.message);
   @override
   Widget build(BuildContext context) => Center(child: Text('Error: $message'));
 }
 
 class _InitialBottomSheet extends StatelessWidget {
-  const _InitialBottomSheet({super.key});
+  const _InitialBottomSheet();
   @override
   Widget build(BuildContext context) => const Center(child: Text('Sin recomendaciones'));
 }

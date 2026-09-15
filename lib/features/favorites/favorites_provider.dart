@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
-import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/domain/entities/favorite_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
@@ -10,7 +9,6 @@ final favoritesProvider = StateNotifierProvider<FavoriteStateNotifier, FavoriteS
   final repository = ref.watch(favoriteRepositoryProvider);
   return FavoriteStateNotifier(
     repository: repository,
-    sharedPreferences: ref.watch(sharedPreferencesProvider),
   );
 });
 
@@ -20,13 +18,10 @@ final favoriteRepositoryProvider = Provider<FavoriteRepository>((ref) {
 
 class FavoriteStateNotifier extends StateNotifier<FavoriteState> {
   final FavoriteRepository _repository;
-  final SharedPreferencesHelper _sharedPreferences;
 
   FavoriteStateNotifier({
     required FavoriteRepository repository,
-    required SharedPreferencesHelper sharedPreferences,
   })  : _repository = repository,
-        _sharedPreferences = sharedPreferences,
         super(const FavoriteState.initial());
 
   Future<void> loadFavorites() async {
