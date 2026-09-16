@@ -9,7 +9,7 @@ POST http://localhost:8080/users/register
 Content-Type: application/json
 
 {
-  "username": "Bruno",
+  "username": "algo",
   "password": "contra"
 }
 
@@ -18,7 +18,7 @@ POST http://localhost:8080/users/login
 Content-Type: application/json
 
 {
-  "username": "Bruno",
+  "username": "Pipe",
   "password": "contra"
 }
 
