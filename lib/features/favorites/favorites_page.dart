@@ -44,6 +44,7 @@ class FavoritesPage extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final favorite = favorites[index];
                 return MovieCard(
+                  key: ValueKey(favorite.movie.id),
                   movie: favorite.movie,
                   isFavorite: true,
                   showFavoriteButton: true,

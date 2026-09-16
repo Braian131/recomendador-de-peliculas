@@ -1,6 +1,5 @@
 Analyzing SistemaRecomendacion...                               
 
-  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:86:29 • undefined_getter
-  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:86:55 • undefined_getter
-  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:89:29 • undefined_getter
+  error • The named parameter 'disablePlaceholderOnCacheHit' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'disablePlaceholderOnCacheHit' • lib/widgets/movie_card.dart:46:23 • undefined_named_parameter
+  error • The named parameter 'errorBuilder' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'errorBuilder' • lib/widgets/movie_card.dart:52:23 • undefined_named_parameter
 

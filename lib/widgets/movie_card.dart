@@ -1,4 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart';
 import 'package:flutter/material.dart';
 import 'package:movie_app/core/utils/image_utils.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
@@ -33,19 +34,27 @@ class MovieCard extends StatelessWidget {
             Stack(
               children: [
                 AspectRatio(
-                  aspectRatio: 16 / 9,
-                  child: CachedNetworkImage(
-                    imageUrl: posterUrl,
-                    fit: BoxFit.cover,
-                    placeholder: (context, url) => Shimmer.fromColors(
-                      baseColor: Colors.grey[300]!,
-                      highlightColor: Colors.grey[100]!,
-                      child: Container(color: Colors.white),
-                    ),
-                    errorWidget: (context, url, error) => Container(
-                      color: Colors.grey[200],
-                      child: const Center(
-                        child: Icon(Icons.movie, size: 48, color: Colors.grey),
+                  aspectRatio: 2 / 3,
+                  child: RepaintBoundary(
+                    child: CachedNetworkImage(
+                      imageUrl: posterUrl,
+                      fit: BoxFit.cover,
+                      useOldImageOnUrlChange: true,
+                      memCacheWidth: 300,
+                      memCacheHeight: 450,
+                      fadeInDuration: Duration.zero,
+                      fadeOutDuration: Duration.zero,
+                      imageRenderMethodForWeb: ImageRenderMethodForWeb.HttpGet,
+                      placeholder: (context, url) => Shimmer.fromColors(
+                        baseColor: Colors.grey[300]!,
+                        highlightColor: Colors.grey[100]!,
+                        child: Container(color: Colors.white),
+                      ),
+                      errorWidget: (context, url, error) => Container(
+                        color: Colors.grey[200],
+                        child: const Center(
+                          child: Icon(Icons.movie, size: 48, color: Colors.grey),
+                        ),
                       ),
                     ),
                   ),

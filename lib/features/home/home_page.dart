@@ -25,6 +25,13 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.dispose();
   }
 
+  int _getCrossAxisCount(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    if (width >= 1200) return 5; // Pantalla completa PC
+    if (width >= 600) return 4; // Tablet
+    return 2; // Celular
+  }
+
   void _onSearchChanged(String query) {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
@@ -131,12 +138,19 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     );
                   }
-                  return ListView.builder(
+                  return GridView.builder(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: _getCrossAxisCount(context),
+                      crossAxisSpacing: 16,
+                      mainAxisSpacing: 16,
+                      childAspectRatio: 0.60,
+                    ),
                     padding: const EdgeInsets.only(bottom: 16),
                     itemCount: movies.length,
                     itemBuilder: (context, index) {
                       final movie = movies[index];
                       return MovieCard(
+                        key: ValueKey(movie.id),
                         movie: movie,
                         isFavorite: movie.isFavorite,
                         showFavoriteButton: true,
