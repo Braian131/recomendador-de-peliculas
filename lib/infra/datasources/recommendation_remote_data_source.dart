@@ -27,7 +27,7 @@ class RecommendationRemoteDataSourceImpl
   @override
   Future<RecommendationEntity> getRecommendations(String id) async {
     final response = await _dio.get(
-      '${ApiConstants.recommendationsGetEndpoint}',
+      ApiConstants.recommendationsGetEndpoint,
     );
     return RecommendationEntity.fromJson(response.data);
   }

@@ -39,7 +39,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   @override
   Future<List<MovieEntity>> searchMovies(String query) async {
     final response = await _dio.get(
-      '${ApiConstants.searchEndpoint}${query}',
+      '${ApiConstants.searchEndpoint}$query',
     );
     if (response.data is List) {
       return (response.data as List).map((json) => MovieEntity.fromJson(json)).toList();
