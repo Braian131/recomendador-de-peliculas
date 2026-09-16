@@ -21,7 +21,6 @@ class ProfilePage extends ConsumerWidget {
                 child: Icon(Icons.person),
               ),
               title: Text(user?.username ?? 'Usuario'),
-              subtitle: Text('ID: ${user?.id ?? 'N/A'}'),
             ),
           ),
           const SizedBox(height: 16),

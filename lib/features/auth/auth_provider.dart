@@ -33,7 +33,6 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     if (token.isNotEmpty) {
       // Reconstruct user from stored token (simplified - in real app you'd call /me endpoint)
       state = AuthState.authenticated(UserEntity(
-        id: '1',
         username: 'user',
         token: token,
       ));
