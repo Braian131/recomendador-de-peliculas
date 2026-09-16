@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/config"
@@ -82,4 +83,36 @@ func CheckIfFavorite(userID uint, tmdbID int) bool {
 	var count int64
 	db.Model(&models.Favorite{}).Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).Count(&count)
 	return count > 0
+}
+
+// DELETE /favorites/:tmdb_id: Eliminar película de favoritos
+func DeleteFavorite(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
+		return
+	}
+
+	userIDUint := userID.(uint)
+
+	tmdbID, err := strconv.Atoi(c.Param("tmdb_id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "tmdb_id inválido"})
+		return
+	}
+
+	db := config.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
+		return
+	}
+
+	var favorite models.Favorite
+	if err := db.First(&favorite, "user_id = ? AND tmdb_id = ?", userIDUint, tmdbID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada en favoritos"})
+		return
+	}
+
+	db.Delete(&favorite)
+	c.JSON(http.StatusOK, gin.H{"message": "película eliminada de favoritos"})
 }

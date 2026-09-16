@@ -41,6 +41,10 @@ Content-Type: application/json
   "tmdb_id": 64956
 }
 
+### Eliminar un favorito (reemplaza el ID)
+DELETE http://localhost:8080/favorites/64956
+Authorization: Bearer {{login.response.body.token}}
+
 ### Solicitar recomendaciones nuevas (Worker + Groq)
 # @name recommendation
 POST http://localhost:8080/recommendations

@@ -125,6 +125,7 @@ func main() {
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)
 	r.POST("/favorites", handlers.CreateFavorite)
+	r.DELETE("/favorites/:tmdb_id", handlers.DeleteFavorite)
 
 	// Rutas de recomendaciones
 	r.POST("/recommendations", handlers.RecommendationsCreate)
