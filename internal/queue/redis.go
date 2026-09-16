@@ -111,7 +111,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			if r := recover(); r != nil {
 				log.Printf("PANIC recovered in processRecommendation %s: %v", idStr, r)
 				metrics.PanicRecoveries++
-				rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 24*time.Hour).Err()
+				rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 			}
 		}()
 
@@ -121,13 +121,13 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			if result := db.Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
 				log.Printf("DB error getting favorites for user %s: %v", userID, result.Error)
 				metrics.TotalDbErrors++
-				rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 24*time.Hour).Err()
+				rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 				return
 			}
 		} else {
 			log.Printf("DB is nil for user %s", userID)
 			metrics.TotalDbErrors++
-			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 24*time.Hour).Err()
+			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 			return
 		}
 
@@ -137,7 +137,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			if result := db.Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
 				log.Printf("DB error getting prior recommendations for user %s: %v", userID, result.Error)
 				metrics.TotalDbErrors++
-				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 24*time.Hour).Err()
+				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 1*time.Hour).Err()
 				return
 			}
 		}
@@ -174,7 +174,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		if err != nil {
 			log.Printf("Groq error for %s: %v", idStr, err)
 			metrics.TotalGroqErrors++
-			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 24*time.Hour).Err()
+			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			return
 		}
@@ -186,7 +186,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		if err := json.Unmarshal([]byte(resultStr), &groqResult); err != nil {
 			log.Printf("Error parseando respuesta Groq para %s: %v, resultado: %s", idStr, err, resultStr)
 			metrics.TotalGroqErrors++
-			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 24*time.Hour).Err()
+			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			return
 		}
@@ -232,7 +232,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			}
 
 			// Actualizar Redis con el estado completado (solo string "completed")
-			rdb.Set(context.Background(), "reco_status:"+idStr, "completed", 24*time.Hour).Err()
+			rdb.Set(context.Background(), "reco_status:"+idStr, "completed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
 			log.Printf("recomendación %s actualizada a 'completed' con título: %s", idStr, movieTitle)
 		}
