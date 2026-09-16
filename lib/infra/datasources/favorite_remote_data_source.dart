@@ -7,7 +7,7 @@ import 'package:movie_app/domain/entities/favorite_entity.dart';
 abstract class FavoriteRemoteDataSource {
   Future<List<FavoriteEntity>> getFavoriteMovies();
   Future<void> addFavorite(MovieEntity movie);
-  Future<void> removeFavorite(String movieId);
+  Future<void> removeFavorite(int movieId);
 }
 
 class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
@@ -40,7 +40,7 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
   }
 
   @override
-  Future<void> removeFavorite(String movieId) async {
+  Future<void> removeFavorite(int movieId) async {
     await _dio.delete('${ApiConstants.favoritesPostEndpoint}/$movieId');
   }
 }

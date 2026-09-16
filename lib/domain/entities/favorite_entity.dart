@@ -19,7 +19,7 @@ class FavoriteEntity {
 
   factory FavoriteEntity.fromMap(Map<String, dynamic> map) {
     // Handle both possible field names from API
-    final movieId = (map['movie_id'] ?? map['id']) as String;
+    final movieId = (map['movie_id'] ?? map['id']) as int;
     final movieTitle = map['movie_title'] as String;
     final favoritedAtStr = map['favorited_at'] as String?;
 

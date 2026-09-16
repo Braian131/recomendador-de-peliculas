@@ -25,7 +25,7 @@ class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<FavoriteEntit
     }
   }
 
-  Future<void> removeFavorite(String movieId) async {
+  Future<void> removeFavorite(int movieId) async {
     final currentFavorites = state.value ?? [];
     final updated = currentFavorites.where((f) => f.movie.id != movieId).toList();
     state = AsyncValue.data(updated);

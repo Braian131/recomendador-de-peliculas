@@ -5,7 +5,7 @@ import 'package:movie_app/domain/entities/recommendation_entity.dart';
 
 class RecommendationBottomSheet extends ConsumerWidget {
   final String recommendationId;
-  final Function(String) onToggleFavorite;
+  final Function(int) onToggleFavorite;
 
   const RecommendationBottomSheet({
     required this.recommendationId,

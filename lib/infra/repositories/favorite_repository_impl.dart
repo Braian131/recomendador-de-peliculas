@@ -21,7 +21,7 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
   }
 
   @override
-  Future<void> removeFavorite(String movieId) async {
+  Future<void> removeFavorite(int movieId) async {
     await _dataSource.removeFavorite(movieId);
   }
 }

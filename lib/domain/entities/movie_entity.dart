@@ -1,5 +1,5 @@
 class MovieEntity {
-  final String id;
+  final int id;
   final String title;
   final String? overview;
   final String? posterPath;
@@ -15,7 +15,7 @@ class MovieEntity {
 
   factory MovieEntity.fromJson(Map<String, dynamic> json) {
     return MovieEntity(
-      id: json['id'] as String,
+      id: json['id'] as int,
       title: json['title'] as String,
       overview: json['overview'] as String?,
       posterPath: json['poster_path'] as String?,
@@ -32,7 +32,7 @@ class MovieEntity {
   }
 
   MovieEntity copyWith({
-    String? id,
+    int? id,
     String? title,
     String? overview,
     String? posterPath,
