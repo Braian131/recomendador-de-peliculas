@@ -37,6 +37,7 @@ func main() {
 
 	// Middleware de autenticación JWT
 	auth := middleware.AuthMiddleware()
+	optionalAuth := middleware.OptionalAuthMiddleware()
 
 	// Configurar proxies de confianza desde variable de entorno
 	// Formato: comas separadas (ej. "127.0.0.1,::1"), vacío si ningún proxy
@@ -54,7 +55,7 @@ func main() {
 
 	// Rutas de búsqueda y detalles de películas (públicas, sin auth)
 	// Nota: el handler revisa si hay user_id en el contexto para mostrar favoritos
-	r.GET("/search", func(c *gin.Context) {
+	r.GET("/search", optionalAuth, func(c *gin.Context) {
 		query := c.Query("q")
 		if query == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "query requerido"})
