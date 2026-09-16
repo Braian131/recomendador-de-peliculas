@@ -16,7 +16,7 @@ class MovieEntity {
       id: json['id'] as int,
       title: json['title'] as String,
       posterPath: json['poster_path'] as String?,
-      isFavorite: json['isFavorite'] as bool,
+      isFavorite: json['favorite'] as bool,
     );
   }
 
