@@ -12,8 +12,9 @@ import (
 )
 
 type TMDBMovie struct {
-	ID   int    `json:"id"`
-	Title string `json:"title"`
+	ID     int    `json:"id"`
+	Title  string `json:"title"`
+	PosterPath string `json:"poster_path,omitempty"`
 }
 
 type MovieDetails struct {

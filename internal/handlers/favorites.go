@@ -72,3 +72,14 @@ func CreateFavorite(c *gin.Context) {
 	db.Create(&favorite)
 	c.JSON(http.StatusCreated, favorite)
 }
+
+// CheckIfFavorite verifica si una película está en favoritos de un usuario
+func CheckIfFavorite(userID uint, tmdbID int) bool {
+	db := config.GetDB()
+	if db == nil {
+		return false
+	}
+	var count int64
+	db.Model(&models.Favorite{}).Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).Count(&count)
+	return count > 0
+}

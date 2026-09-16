@@ -1,18 +1,20 @@
 package main
 
 import (
+	"log"
 	"net/http"
 	"os"
 	"strconv"
 	"time"
 
-	"github.com/gin-contrib/cors"
-	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
 	"microservicio-peliculas/internal/middleware"
 	"microservicio-peliculas/internal/queue"
 	"microservicio-peliculas/internal/services"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
@@ -45,25 +47,13 @@ func main() {
 		r.SetTrustedProxies([]string{trusted})
 	}
 
-	// Rutas de usuario (públicas)
-	r.POST("/users/register", handlers.Register)
-	r.POST("/users/login", handlers.Login)
+	// Ruta de salud
+	r.GET("/ping", func(c *gin.Context) {
+		c.JSON(200, gin.H{"message": "pong"})
+	})
 
-	// Rutas protegidas - requieren token JWT
-	r.Use(auth)
-
-	// Rutas de recomendaciones
-	r.POST("/recommendations", handlers.RecommendationsCreate)
-	r.GET("/recommendations/:id", handlers.RecommendationsGet)
-
-	// Rutas de favoritos
-	r.GET("/favorites", handlers.ListFavorites)
-	r.POST("/favorites", handlers.CreateFavorite)
-
-	// Ruta de historial de recomendaciones
-	r.GET("/recommendations", handlers.RecommendationsHistory)
-
-// Ruta de búsqueda de películas en TMDB
+	// Rutas de búsqueda y detalles de películas (públicas, sin auth)
+	// Nota: el handler revisa si hay user_id en el contexto para mostrar favoritos
 	r.GET("/search", func(c *gin.Context) {
 		query := c.Query("q")
 		if query == "" {
@@ -75,10 +65,37 @@ func main() {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "error buscando en TMDB"})
 			return
 		}
-		c.JSON(http.StatusOK, movies)
+
+		// Obtener user_id del contexto (será nil si no hay token JWT)
+		userID, _ := c.Get("user_id")
+
+		// Construir respuesta con poster_path y favorite status
+		var response []gin.H
+		for _, m := range movies {
+			item := gin.H{
+				"id":          m.ID,
+				"title":       m.Title,
+				"poster_path": m.PosterPath,
+			}
+
+			// Si hay usuario autenticado, verificar favoritos
+			if userID != nil {
+				userIDUint := userID.(uint)
+				// Verificar si la película está en favoritos
+				log.Printf("Verificando si la película %d está en favoritos del usuario %d", m.ID, userIDUint)
+				item["favorite"] = handlers.CheckIfFavorite(userIDUint, m.ID)
+			} else {
+				log.Printf("No hay usuario autenticado, no se verifica favoritos para la película %d", m.ID)
+				item["favorite"] = false
+			}
+
+			response = append(response, item)
+		}
+
+		c.JSON(http.StatusOK, response)
 	})
 
-	// Ruta para obtener detalles de una película por ID
+	// Detalle de película por ID (público)
 	r.GET("/movies/:id", func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
@@ -97,10 +114,23 @@ func main() {
 		c.JSON(http.StatusOK, movie)
 	})
 
-	// Ruta de salud
-	r.GET("/ping", func(c *gin.Context) {
-		c.JSON(200, gin.H{"message": "pong"})
-	})
+	// Rutas protegidas - requieren token JWT
+	r.POST("/users/register", handlers.Register)
+	r.POST("/users/login", handlers.Login)
+
+	// Middleware de autenticación JWT - protege las rutas siguientes
+	r.Use(auth)
+
+	// Rutas de favoritos
+	r.GET("/favorites", handlers.ListFavorites)
+	r.POST("/favorites", handlers.CreateFavorite)
+
+	// Rutas de recomendaciones
+	r.POST("/recommendations", handlers.RecommendationsCreate)
+	r.GET("/recommendations/:id", handlers.RecommendationsGet)
+
+	// Ruta de historial de recomendaciones
+	r.GET("/recommendations", handlers.RecommendationsHistory)
 
 	// Arrancar servidor
 	r.Run(":8080")
