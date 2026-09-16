@@ -1,7 +1,5 @@
 Analyzing SistemaRecomendacion...                               
 
-  error • 2 positional arguments expected by 'error', but 1 found. Try adding the missing arguments • lib/features/favorites/favorites_provider.dart:24:33 • not_enough_positional_arguments
-  error • 2 positional arguments expected by 'error', but 1 found. Try adding the missing arguments • lib/features/home/home_provider.dart:38:33 • not_enough_positional_arguments
-  error • Undefined class 'SharedPreferencesHelper'. Try changing the name to the name of an existing class, or creating a class with the name 'SharedPreferencesHelper' • lib/infra/repositories/favorite_repository_impl.dart:9:65 • undefined_class
-  error • Undefined class 'SharedPreferencesHelper'. Try changing the name to the name of an existing class, or creating a class with the name 'SharedPreferencesHelper' • lib/infra/repositories/recommendation_repository_impl.dart:10:52 • undefined_class
+   info • Unnecessary braces in a string interpolation. Try removing the braces • lib/infra/datasources/auth_remote_data_source.dart:42:38 • unnecessary_brace_in_string_interps
+   info • Unnecessary use of string interpolation. Try replacing the string literal with the variable name • lib/infra/datasources/recommendation_remote_data_source.dart:30:7 • unnecessary_string_interpolations
 
