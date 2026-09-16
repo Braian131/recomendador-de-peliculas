@@ -83,18 +83,7 @@ class MovieCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (movie.overview != null && movie.overview!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      movie.overview!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey[600],
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  
                 ],
               ),
             ),

@@ -1,5 +1,6 @@
 Analyzing SistemaRecomendacion...                               
 
-   info • Unnecessary braces in a string interpolation. Try removing the braces • lib/infra/datasources/auth_remote_data_source.dart:42:38 • unnecessary_brace_in_string_interps
-   info • Unnecessary use of string interpolation. Try replacing the string literal with the variable name • lib/infra/datasources/recommendation_remote_data_source.dart:30:7 • unnecessary_string_interpolations
+  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:86:29 • undefined_getter
+  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:86:55 • undefined_getter
+  error • The getter 'overview' isn't defined for the type 'MovieEntity'. Try importing the library that defines 'overview', correcting the name to the name of an existing getter, or defining a getter or field named 'overview' • lib/widgets/movie_card.dart:89:29 • undefined_getter
 
