@@ -14,6 +14,7 @@ Content-Type: application/json
 }
 
 ### Inicio de Sesion
+# @name login
 POST http://localhost:8080/users/login
 Content-Type: application/json
 
@@ -23,28 +24,28 @@ Content-Type: application/json
 }
 
 ### Listar favoritos del usuario
-GET http://localhost:8080/favorites?user_id=2
+GET http://localhost:8080/favorites
+Authorization: Bearer {{login.response.body.token}}
 
 ### Agregar un favorito
 POST http://localhost:8080/favorites
+Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "user_id": 2,
   "movie_title": "Inception: The Cobol Job",
   "tmdb_id": 64956
 }
 
 ### Solicitar recomendaciones nuevas (Worker + Groq)
+# @name recommendation
 POST http://localhost:8080/recommendations
-Content-Type: application/json
-
-{
-  "user_id": "2"
-}
+Authorization: Bearer {{login.response.body.token}}
 
 ### Polling del estado de la recomendación (reemplaza el ID)
-GET http://localhost:8080/recommendations/0ba70ef1-89be-4536-83b7-9c6ba556fa37
+GET http://localhost:8080/recommendations/{{recommendation.response.body.id}}
+Authorization: Bearer {{login.response.body.token}}
 
 ### Historial de recomendaciones
-GET http://localhost:8080/recommendations?user_id=2
+GET http://localhost:8080/recommendations
+Authorization: Bearer {{login.response.body.token}}

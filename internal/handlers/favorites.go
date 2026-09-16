@@ -7,11 +7,11 @@ import (
 	"microservicio-peliculas/internal/config"
 )
 
-// GET /favorites: Listar favoritos de un usuario POR UserID
+// GET /favorites: Listar favoritos de un usuario (user_id obtenido del token JWT)
 func ListFavorites(c *gin.Context) {
-	userID := c.Query("user_id")
-	if userID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
 		return
 	}
 
@@ -24,10 +24,17 @@ func ListFavorites(c *gin.Context) {
 	c.JSON(http.StatusOK, favorites)
 }
 
-// POST /favorites: Guardar película favorita asociada a un usuario POR UserID
+// POST /favorites: Guardar película favorita asociada al usuario autenticado
 func CreateFavorite(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
+		return
+	}
+
+	userIDUint := userID.(uint)
+
 	var input struct {
-		UserID     uint   `json:"user_id" binding:"required"`
 		MovieTitle string `json:"movie_title" binding:"required"`
 		TMDBID     int    `json:"tmdb_id" binding:"required"`
 	}
@@ -44,20 +51,20 @@ func CreateFavorite(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
 		return
 	}
-	if err := db.First(&user, "id = ?", input.UserID).Error; err != nil {
+	if err := db.First(&user, "id = ?", userIDUint).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return
 	}
 
 	// Verificar si ya es favorito
 	var existingFavorite models.Favorite
-	if err := db.First(&existingFavorite, "user_id = ? AND movie_title = ?", input.UserID, input.MovieTitle).Error; err == nil {
+	if err := db.First(&existingFavorite, "user_id = ? AND movie_title = ?", userIDUint, input.MovieTitle).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "esta película ya está en favoritos"})
 		return
 	}
 
 	favorite := models.Favorite{
-		UserID:     input.UserID,
+		UserID:     userIDUint,
 		MovieTitle: input.MovieTitle,
 		TMDBID:     input.TMDBID,
 	}

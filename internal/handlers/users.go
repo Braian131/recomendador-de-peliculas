@@ -60,9 +60,21 @@ func Register(c *gin.Context) {
 
 	db.Create(&user)
 
-	c.JSON(http.StatusCreated, gin.H{
+	token := jwt.New(jwt.SigningMethodHS256)
+	claims := token.Claims.(jwt.MapClaims)
+	claims["user_id"] = user.ID
+	claims["username"] = user.Username
+	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
+
+	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"token": tokenString,
 		"username": user.Username,
-		"message":  "usuario creado exitosamente",
 	})
 }
 

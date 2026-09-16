@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/handlers"
+	"microservicio-peliculas/internal/middleware"
 	"microservicio-peliculas/internal/queue"
 	"microservicio-peliculas/internal/services"
 )
@@ -31,6 +32,10 @@ func main() {
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
+
+	// Middleware de autenticación JWT
+	auth := middleware.AuthMiddleware()
+
 	// Configurar proxies de confianza desde variable de entorno
 	// Formato: comas separadas (ej. "127.0.0.1,::1"), vacío si ningún proxy
 	trusted := os.Getenv("GIN_TRUSTED_PROXIES")
@@ -40,9 +45,12 @@ func main() {
 		r.SetTrustedProxies([]string{trusted})
 	}
 
-	// Rutas de usuario
+	// Rutas de usuario (públicas)
 	r.POST("/users/register", handlers.Register)
 	r.POST("/users/login", handlers.Login)
+
+	// Rutas protegidas - requieren token JWT
+	r.Use(auth)
 
 	// Rutas de recomendaciones
 	r.POST("/recommendations", handlers.RecommendationsCreate)

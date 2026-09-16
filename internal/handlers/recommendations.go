@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/models"
 	"net/http"
@@ -11,18 +12,14 @@ import (
 	"github.com/google/uuid"
 )
 
-type RecommendationRequest struct {
-	UserID string `json:"user_id" binding:"required"`
-}
-
 func RecommendationsCreate(c *gin.Context) {
-	var req RecommendationRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
 		return
 	}
 
-	userID := req.UserID
+	userIDUint := userID.(uint)
 
 	db := config.GetDB()
 	if db == nil {
@@ -31,7 +28,7 @@ func RecommendationsCreate(c *gin.Context) {
 	}
 
 	var user models.User
-	if err := db.First(&user, userID).Error; err != nil {
+	if err := db.First(&user, userIDUint).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return
 	}
@@ -43,7 +40,7 @@ func RecommendationsCreate(c *gin.Context) {
 	if rdb != nil {
 		rdb.Set(context.Background(), statusKey, `{"status":"pending"}`, 1*time.Hour)
 		rdb.SAdd(context.Background(), "reco_pending", id).Err()
-		rdb.LPush(context.Background(), "recommendations-queue", userID + ":" + id).Err()
+		rdb.LPush(context.Background(), "recommendations-queue", fmt.Sprintf("%d:%d", userIDUint, id)).Err()
 	}
 
 	c.JSON(http.StatusAccepted, gin.H{"id": id})
@@ -70,16 +67,18 @@ func RecommendationsGet(c *gin.Context) {
 
 // GET /recommendations - Listar historial de recomendaciones por user_id
 func RecommendationsHistory(c *gin.Context) {
-	userID := c.Query("user_id")
-	if userID == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "user_id requerido"})
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
 		return
 	}
+
+	userIDUint := userID.(uint)
 
 	var recommendations []models.Recommendation
 	db := config.GetDB()
 	if db != nil {
-		db.Where("user_id = ?", userID).Order("created_at DESC").Find(&recommendations)
+		db.Where("user_id = ?", userIDUint).Order("created_at DESC").Find(&recommendations)
 	}
 
 	c.JSON(http.StatusOK, recommendations)
