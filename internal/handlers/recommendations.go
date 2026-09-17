@@ -95,7 +95,9 @@ func RecommendationsHistory(c *gin.Context) {
 
 	// Enrich recommendations with poster_path
 	type RecommendationResponse struct {
-		models.Recommendation
+		ID        uint   `json:"id"`
+		Title     string `json:"title"`
+		TMDBID    int    `json:"tmdb_id"`
 		PosterPath string `json:"poster_path"`
 	}
 	var response []RecommendationResponse
@@ -105,7 +107,9 @@ func RecommendationsHistory(c *gin.Context) {
 			poster = p
 		}
 		response = append(response, RecommendationResponse{
-			Recommendation: r,
+			ID:        r.ID,
+			Title:     r.Title,
+			TMDBID:    r.TMDBID,
 			PosterPath: poster,
 		})
 	}

@@ -9,6 +9,14 @@ import (
 	"microservicio-peliculas/internal/services"
 )
 
+// FavoriteResponse - respuesta para endpoints de favoritos (sin user_id)
+type FavoriteResponse struct {
+	ID        uint   `json:"id"`
+	MovieTitle string `json:"movie_title"`
+	TMDBID    int    `json:"tmdb_id"`
+	PosterPath string `json:"poster_path"`
+}
+
 // GET /favorites: Listar favoritos de un usuario (user_id obtenido del token JWT)
 func ListFavorites(c *gin.Context) {
 	userID, _ := c.Get("user_id")
@@ -35,10 +43,6 @@ func ListFavorites(c *gin.Context) {
 	}
 
 	// Enrich favorites with poster_path
-	type FavoriteResponse struct {
-		models.Favorite
-		PosterPath string `json:"poster_path"`
-	}
 	var response []FavoriteResponse
 	for _, f := range favorites {
 		poster := ""
@@ -46,7 +50,9 @@ func ListFavorites(c *gin.Context) {
 			poster = p
 		}
 		response = append(response, FavoriteResponse{
-			Favorite:   f,
+			ID:        f.ID,
+			MovieTitle: f.MovieTitle,
+			TMDBID:    f.TMDBID,
 			PosterPath: poster,
 		})
 	}
@@ -100,7 +106,12 @@ func CreateFavorite(c *gin.Context) {
 	}
 
 	db.Create(&favorite)
-	c.JSON(http.StatusCreated, favorite)
+	c.JSON(http.StatusCreated, FavoriteResponse{
+		ID:        favorite.ID,
+		MovieTitle: favorite.MovieTitle,
+		TMDBID:    favorite.TMDBID,
+		PosterPath: "",
+	})
 }
 
 // CheckIfFavorite verifica si una película está en favoritos de un usuario
