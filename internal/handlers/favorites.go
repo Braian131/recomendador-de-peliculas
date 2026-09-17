@@ -1,19 +1,20 @@
 package handlers
 
 import (
+	"microservicio-peliculas/internal/config"
+	"microservicio-peliculas/internal/models"
+	"microservicio-peliculas/internal/services"
 	"net/http"
 	"strconv"
+
 	"github.com/gin-gonic/gin"
-	"microservicio-peliculas/internal/models"
-	"microservicio-peliculas/internal/config"
-	"microservicio-peliculas/internal/services"
 )
 
 // FavoriteResponse - respuesta para endpoints de favoritos (sin user_id)
 type FavoriteResponse struct {
-	ID        uint   `json:"id"`
+	ID         uint   `json:"id"`
 	MovieTitle string `json:"movie_title"`
-	TMDBID    int    `json:"tmdb_id"`
+	TMDBID     int    `json:"tmdb_id"`
 	PosterPath string `json:"poster_path"`
 }
 
@@ -50,9 +51,9 @@ func ListFavorites(c *gin.Context) {
 			poster = p
 		}
 		response = append(response, FavoriteResponse{
-			ID:        f.ID,
+			ID:         f.ID,
 			MovieTitle: f.MovieTitle,
-			TMDBID:    f.TMDBID,
+			TMDBID:     f.TMDBID,
 			PosterPath: poster,
 		})
 	}
@@ -107,9 +108,9 @@ func CreateFavorite(c *gin.Context) {
 
 	db.Create(&favorite)
 	c.JSON(http.StatusCreated, FavoriteResponse{
-		ID:        favorite.ID,
+		ID:         favorite.ID,
 		MovieTitle: favorite.MovieTitle,
-		TMDBID:    favorite.TMDBID,
+		TMDBID:     favorite.TMDBID,
 		PosterPath: "",
 	})
 }

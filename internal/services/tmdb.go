@@ -35,7 +35,9 @@ type MovieDetails struct {
 	} `json:"genres"`
 }
 
-func newHTTPClient() *http.Client {
+var tmdbHTTPClient *http.Client
+
+func initTmdbClient() *http.Client {
 	transport := &http.Transport{
 		DialContext: (&net.Dialer{
 			Timeout:   30 * time.Second,
@@ -47,7 +49,11 @@ func newHTTPClient() *http.Client {
 		TLSHandshakeTimeout: 10 * time.Second,
 		ExpectContinueTimeout: 1 * time.Second,
 	}
-	return &http.Client{Transport: transport, Timeout: 30 * time.Second}
+	return &http.Client{Transport: transport, Timeout: 60 * time.Second}
+}
+
+func init() {
+	tmdbHTTPClient = initTmdbClient()
 }
 
 func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
@@ -68,13 +74,12 @@ func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
 	log.Printf("SearchTMDBMovies - URL formateada: https://api.themoviedb.org/3/search/movie?api_key=...&query=%s&language=es-ES", formattedQuery)
 	log.Printf("SearchTMDBMovies - Usando key masked: %s", maskedKey)
 
-	client := newHTTPClient()
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		log.Printf("SearchTMDBMovies - Error creando request: %v", err)
 		return nil, err
 	}
-	resp, err := client.Do(req)
+	resp, err := tmdbHTTPClient.Do(req)
 	if err != nil {
 		log.Printf("SearchTMDBMovies - Error http.Get: %v", err)
 		return nil, err
@@ -108,14 +113,13 @@ func GetTMDBMovieByID(id int) (*MovieDetails, error) {
 
 	url := fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?api_key=%s&language=es-ES", id, apiKey)
 
-	client := newHTTPClient()
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		log.Printf("GetTMDBMovieByID - Error creando request: %v", err)
 		return nil, err
 	}
 
-	resp, err := client.Do(req)
+	resp, err := tmdbHTTPClient.Do(req)
 	if err != nil {
 		log.Printf("GetTMDBMovieByID - Error http.Get: %v", err)
 		return nil, err
