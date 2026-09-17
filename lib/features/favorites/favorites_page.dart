@@ -4,15 +4,32 @@ import 'package:go_router/go_router.dart';
 import 'package:movie_app/features/favorites/favorites_provider.dart';
 import 'package:movie_app/widgets/movie_card.dart';
 
-class FavoritesPage extends ConsumerWidget {
+class FavoritesPage extends ConsumerStatefulWidget {
   const FavoritesPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final movies = ref.watch(favoritesProvider);
+  ConsumerState<FavoritesPage> createState() => _FavoritesPageState();
+}
+
+class _FavoritesPageState extends ConsumerState<FavoritesPage> {
+  bool _hasLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => ref.read(favoritesProvider.notifier).loadFavorites(),
+      (_) {
+        if (!_hasLoaded) {
+          _hasLoaded = true;
+          ref.read(favoritesProvider.notifier).loadFavorites();
+        }
+      },
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final movies = ref.watch(favoritesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Favoritos')),
