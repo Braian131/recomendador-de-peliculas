@@ -1,7 +1,15 @@
 Analyzing SistemaRecomendacion...                               
 
-  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:14:30 • undefined_identifier
-  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:19:35 • undefined_identifier
-  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:71:45 • undefined_identifier
-  error • The method 'fromMap' isn't defined for the type 'MovieEntity'. Try correcting the name to the name of an existing method, or defining a method named 'fromMap' • lib/infra/datasources/favorite_remote_data_source.dart:23:38 • undefined_method
+warning • Unused import: 'dart:async'. Try removing the import directive • lib/features/favorites/favorites_page.dart:1:8 • unused_import
+warning • Unused import: 'package:movie_app/widgets/movie_card.dart'. Try removing the import directive • lib/features/favorites/favorites_page.dart:6:8 • unused_import
+  error • The method 'toggleFavorite' isn't defined for the type 'FavoritesStateNotifier'. Try correcting the name to the name of an existing method, or defining a method named 'toggleFavorite' • lib/features/favorites/favorites_page.dart:65:78 • undefined_method
+warning • Unused import: 'package:movie_app/widgets/movie_card.dart'. Try removing the import directive • lib/features/home/home_page.dart:8:8 • unused_import
+  error • Expected to find ';' • lib/widgets/movie_card.dart:101:7 • expected_token
+warning • Dead code. Try removing the code, or fixing the code before it so that it can be reached • lib/widgets/movie_card.dart:101:8 • dead_code
+  error • Expected an identifier • lib/widgets/movie_card.dart:101:8 • missing_identifier
+  error • Expected to find ';' • lib/widgets/movie_card.dart:101:8 • expected_token
+  error • Unexpected text ';'. Try removing the text • lib/widgets/movie_card.dart:101:8 • unexpected_token
+  error • Expected an identifier • lib/widgets/movie_card.dart:102:5 • missing_identifier
+  error • Unexpected text ';'. Try removing the text • lib/widgets/movie_card.dart:102:5 • unexpected_token
+   info • Unnecessary empty statement. Try removing the empty statement or restructuring the code • lib/widgets/movie_card.dart:102:6 • empty_statements
 

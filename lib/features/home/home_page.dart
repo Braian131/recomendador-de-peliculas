@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/home/home_provider.dart';
-import 'package:movie_app/widgets/movie_card.dart';
+import 'package:movie_app/widgets/movie_grid.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -131,32 +131,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     );
                   }
-                  return GridView.builder(
-                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 200,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
-                      childAspectRatio: 0.60,
-                    ),
-                    padding: const EdgeInsets.only(bottom: 16),
-                    itemCount: movies.length,
-                    itemBuilder: (context, index) {
-                      final movie = movies[index];
-                      return MovieCard(
-                        key: ValueKey(movie.id),
-                        movie: movie,
-                        isFavorite: movie.isFavorite,
-                        showFavoriteButton: true,
-                        onFavoriteTap: () => _handleFavoriteTap(movie),
-                      );
-                    },
+                  return MovieGrid(
+                    movies: movies,
+                    onFavoriteTap: _handleFavoriteTap,
+                    showFavoriteButton: true,
                   );
                 },
-                loading: () => ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  itemCount: 6,
-                  itemBuilder: (_, __) => const MovieCardSkeleton(),
-                ),
+                loading: () => const MovieGridSkeleton(),
                 error: (error, _) => Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
