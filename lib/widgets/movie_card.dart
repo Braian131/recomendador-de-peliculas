@@ -11,6 +11,8 @@ class MovieCard extends StatelessWidget {
   final bool isFavorite;
   final bool showFavoriteButton;
 
+  static const double maxCardWidth = 220.0;
+
   const MovieCard({
     super.key,
     required this.movie,

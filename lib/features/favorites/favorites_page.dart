@@ -33,52 +33,61 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Favoritos')),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(favoritesProvider.notifier).loadFavorites(),
-        child: movies.when(
-          data: (movies) {
-            if (movies.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.favorite_outline, size: 64, color: Colors.grey),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'No tienes favoritos aún',
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () => context.go('/home'),
-                      icon: const Icon(Icons.explore),
-                      label: const Text('Explorar películas'),
-                    ),
-                  ],
-                ),
-              );
-            }
-            return MovieGrid(
-              movies: movies,
-              onFavoriteTap: (movie) => ref.read(favoritesProvider.notifier).removeFavorite(movie.id),
-              showFavoriteButton: true,
+      body: movies.when(
+        data: (movies) {
+          if (movies.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.favorite_outline, size: 64, color: Colors.grey),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No tienes favoritos aún',
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => context.go('/home'),
+                    icon: const Icon(Icons.explore),
+                    label: const Text('Explorar películas'),
+                  ),
+                ],
+              ),
             );
-          },
-          loading: () => const MovieGridSkeleton(),
-          error: (error, _) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                const SizedBox(height: 16),
-                Text('Error: $error', textAlign: TextAlign.center),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed: () => ref.read(favoritesProvider.notifier).loadFavorites(),
-                  child: const Text('Reintentar'),
-                ),
-              ],
+          }
+          return RefreshIndicator(
+            onRefresh: () => ref.read(favoritesProvider.notifier).loadFavorites(),
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: MovieGrid(
+                movies: movies,
+                onFavoriteTap: (movie) => ref.read(favoritesProvider.notifier).removeFavorite(movie.id),
+                showFavoriteButton: true,
+              ),
             ),
+          );
+        },
+        loading: () => RefreshIndicator(
+          onRefresh: () => ref.read(favoritesProvider.notifier).loadFavorites(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: const MovieGridSkeleton(),
+          ),
+        ),
+        error: (error, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 64, color: Colors.red),
+              const SizedBox(height: 16),
+              Text('Error: $error', textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => ref.read(favoritesProvider.notifier).loadFavorites(),
+                child: const Text('Reintentar'),
+              ),
+            ],
           ),
         ),
       ),

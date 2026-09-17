@@ -7,14 +7,14 @@ class MovieGrid extends StatelessWidget {
   final List<MovieEntity> movies;
   final void Function(MovieEntity)? onFavoriteTap;
   final bool showFavoriteButton;
-  final Widget Function(BuildContext)? skeletonBuilder;
+  final double maxCardWidth;
 
   const MovieGrid({
     super.key,
     required this.movies,
     this.onFavoriteTap,
     this.showFavoriteButton = true,
-    this.skeletonBuilder,
+    this.maxCardWidth = MovieCard.maxCardWidth,
   });
 
   static const double _minCardWidth = 200.0;
@@ -29,7 +29,8 @@ class MovieGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
-        final crossAxisCount = ((availableWidth + _spacing) / (_minCardWidth + _spacing))
+        final effectiveMinWidth = _minCardWidth.clamp(_minCardWidth, maxCardWidth);
+        final crossAxisCount = ((availableWidth + _spacing) / (effectiveMinWidth + _spacing))
             .floor()
             .clamp(1, 5);
 
@@ -50,6 +51,7 @@ class MovieGrid extends StatelessWidget {
                 movies: rowMovies,
                 onFavoriteTap: onFavoriteTap,
                 showFavoriteButton: showFavoriteButton,
+                maxCardWidth: maxCardWidth,
               ),
             );
           }).toList(),
@@ -60,14 +62,20 @@ class MovieGrid extends StatelessWidget {
 }
 
 class MovieGridSkeleton extends StatelessWidget {
-  const MovieGridSkeleton({super.key});
+  final double maxCardWidth;
+
+  const MovieGridSkeleton({
+    super.key,
+    this.maxCardWidth = MovieCard.maxCardWidth,
+  });
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
-        final crossAxisCount = ((availableWidth + MovieGrid._spacing) / (MovieGrid._minCardWidth + MovieGrid._spacing))
+        final effectiveMinWidth = MovieGrid._minCardWidth.clamp(MovieGrid._minCardWidth, maxCardWidth);
+        final crossAxisCount = ((availableWidth + MovieGrid._spacing) / (effectiveMinWidth + MovieGrid._spacing))
             .floor()
             .clamp(1, 5);
 
@@ -83,11 +91,12 @@ class MovieGridSkeleton extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: List.generate(crossAxisCount, (colIndex) {
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(
-                          left: colIndex > 0 ? MovieGrid._spacing : 0,
-                        ),
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        left: colIndex > 0 ? MovieGrid._spacing : 0,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(maxWidth: maxCardWidth),
                         child: const MovieCardSkeleton(),
                       ),
                     );

@@ -69,9 +69,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ],
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.read(homeProvider.notifier).searchMovies(_searchController.text),
-        child: Column(
+body: Column(
           children: [
             Padding(
               padding: const EdgeInsets.all(16),
@@ -131,13 +129,25 @@ class _HomePageState extends ConsumerState<HomePage> {
                       ),
                     );
                   }
-                  return MovieGrid(
-                    movies: movies,
-                    onFavoriteTap: _handleFavoriteTap,
-                    showFavoriteButton: true,
+                  return RefreshIndicator(
+                    onRefresh: () => ref.read(homeProvider.notifier).searchMovies(_searchController.text),
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: MovieGrid(
+                        movies: movies,
+                        onFavoriteTap: _handleFavoriteTap,
+                        showFavoriteButton: true,
+                      ),
+                    ),
                   );
                 },
-                loading: () => const MovieGridSkeleton(),
+                loading: () => RefreshIndicator(
+                  onRefresh: () => ref.read(homeProvider.notifier).searchMovies(_searchController.text),
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: const MovieGridSkeleton(),
+                  ),
+                ),
                 error: (error, _) => Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -158,7 +168,6 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ],
         ),
-      ),
     );
   }
 }

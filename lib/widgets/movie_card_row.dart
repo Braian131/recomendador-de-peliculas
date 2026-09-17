@@ -6,12 +6,14 @@ class MovieCardRow extends StatelessWidget {
   final List<MovieEntity> movies;
   final void Function(MovieEntity)? onFavoriteTap;
   final bool showFavoriteButton;
+  final double maxCardWidth;
 
   const MovieCardRow({
     super.key,
     required this.movies,
     this.onFavoriteTap,
     this.showFavoriteButton = true,
+    required this.maxCardWidth,
   });
 
   @override
@@ -22,7 +24,8 @@ class MovieCardRow extends StatelessWidget {
         children: [
           for (int i = 0; i < movies.length; i++) ...[
             if (i > 0) const SizedBox(width: 16),
-            Expanded(
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxCardWidth),
               child: MovieCard(
                 key: ValueKey(movies[i].id),
                 movie: movies[i],
