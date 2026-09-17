@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/models"
+	"microservicio-peliculas/internal/services"
 	"net/http"
 	"time"
 
@@ -81,5 +82,33 @@ func RecommendationsHistory(c *gin.Context) {
 		db.Where("user_id = ?", userIDUint).Order("created_at DESC").Find(&recommendations)
 	}
 
-	c.JSON(http.StatusOK, recommendations)
+	// Fetch poster_path from TMDB for each recommendation
+	posterMap := make(map[int]string)
+	for _, r := range recommendations {
+		if r.TMDBID > 0 {
+			movie, err := services.GetTMDBMovieByID(r.TMDBID)
+			if err == nil && movie != nil && movie.PosterPath != "" {
+				posterMap[r.TMDBID] = movie.PosterPath
+			}
+		}
+	}
+
+	// Enrich recommendations with poster_path
+	type RecommendationResponse struct {
+		models.Recommendation
+		PosterPath string `json:"poster_path"`
+	}
+	var response []RecommendationResponse
+	for _, r := range recommendations {
+		poster := ""
+		if p, ok := posterMap[r.TMDBID]; ok {
+			poster = p
+		}
+		response = append(response, RecommendationResponse{
+			Recommendation: r,
+			PosterPath: poster,
+		})
+	}
+
+	c.JSON(http.StatusOK, response)
 }

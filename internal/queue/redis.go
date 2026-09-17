@@ -209,7 +209,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			tmdbMovie := tmdbMovies[0]
 			tmdbID := tmdbMovie.ID
 
-			// Persistir en PostgreSQL (solo title y tmdb_id, sin poster_path)
+			// Persistir en PostgreSQL (title, tmdb_id)
 			var existing models.Recommendation
 			if db != nil {
 				if result := db.Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).First(&existing); result.Error == nil {
@@ -222,6 +222,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 				UserID:   stringToUint(userID),
 				TMDBID:   tmdbID,
 				Title:    movieTitle,
+				
 			}
 			if db != nil {
 				if result := db.Create(&recommendation); result.Error != nil {

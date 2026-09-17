@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/config"
+	"microservicio-peliculas/internal/services"
 )
 
 // GET /favorites: Listar favoritos de un usuario (user_id obtenido del token JWT)
@@ -22,7 +23,35 @@ func ListFavorites(c *gin.Context) {
 		db.Where("user_id = ?", userID).Find(&favorites)
 	}
 
-	c.JSON(http.StatusOK, favorites)
+	// Fetch poster_path from TMDB for each favorite
+	posterMap := make(map[int]string)
+	for _, f := range favorites {
+		if f.TMDBID > 0 {
+			movie, err := services.GetTMDBMovieByID(f.TMDBID)
+			if err == nil && movie != nil && movie.PosterPath != "" {
+				posterMap[f.TMDBID] = movie.PosterPath
+			}
+		}
+	}
+
+	// Enrich favorites with poster_path
+	type FavoriteResponse struct {
+		models.Favorite
+		PosterPath string `json:"poster_path"`
+	}
+	var response []FavoriteResponse
+	for _, f := range favorites {
+		poster := ""
+		if p, ok := posterMap[f.TMDBID]; ok {
+			poster = p
+		}
+		response = append(response, FavoriteResponse{
+			Favorite:   f,
+			PosterPath: poster,
+		})
+	}
+
+	c.JSON(http.StatusOK, response)
 }
 
 // POST /favorites: Guardar película favorita asociada al usuario autenticado
