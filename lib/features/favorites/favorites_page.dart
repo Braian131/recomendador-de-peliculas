@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -58,7 +59,13 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                 ),
               );
             }
-            return ListView.builder(
+            return GridView.builder(
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 200,
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                childAspectRatio: 0.60,
+              ),
               padding: const EdgeInsets.only(bottom: 16),
               itemCount: movies.length,
               itemBuilder: (context, index) {
@@ -67,12 +74,18 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                   key: ValueKey(movie.id),
                   movie: movie,
                   isFavorite: true,
-                  showFavoriteButton: false,
+                  showFavoriteButton: true,
                 );
               },
             );
           },
-          loading: () => ListView.builder(
+          loading: () => GridView.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 200,
+              crossAxisSpacing: 16,
+              mainAxisSpacing: 16,
+              childAspectRatio: 0.60,
+            ),
             padding: const EdgeInsets.only(bottom: 16),
             itemCount: 6,
             itemBuilder: (_, __) => const MovieCardSkeleton(),
