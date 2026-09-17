@@ -25,13 +25,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     super.dispose();
   }
 
-  int _getCrossAxisCount(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width >= 1200) return 5; // Pantalla completa PC
-    if (width >= 600) return 4; // Tablet
-    return 2; // Celular
-  }
-
   void _onSearchChanged(String query) {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: 300), () {
@@ -139,8 +132,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                     );
                   }
                   return GridView.builder(
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: _getCrossAxisCount(context),
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: 200,
                       crossAxisSpacing: 16,
                       mainAxisSpacing: 16,
                       childAspectRatio: 0.60,
