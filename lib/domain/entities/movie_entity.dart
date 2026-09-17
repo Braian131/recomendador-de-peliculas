@@ -11,6 +11,24 @@ class MovieEntity {
     this.isFavorite = false,
   });
 
+  factory MovieEntity.fromMap(Map<String, dynamic> map) {
+    return MovieEntity(
+      id: map['id'] as int,
+      title: map['title'] as String,
+      posterPath: map['poster_path'] as String?,
+      isFavorite: map['favorite'] as bool,
+    );
+  }
+
+  factory MovieEntity.favoriteFromMap(Map<String, dynamic> map) {
+    return MovieEntity(
+      id: map['tmdb_id'] as int,
+      title: map['movie_title'] as String,
+      posterPath: map['poster_path'] as String?,
+      isFavorite: true,
+    );
+  }
+
   factory MovieEntity.fromJson(Map<String, dynamic> json) {
     return MovieEntity(
       id: json['id'] as int,

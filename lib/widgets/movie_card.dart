@@ -20,7 +20,7 @@ class MovieCard extends StatelessWidget {
   });
 
   static const double _minCardWidth = 120.0;
-  static const double _minCardHeight = 300.0;
+  static const double _minCardHeight = 220.0;
 
   @override
   Widget build(BuildContext context) {

@@ -2,10 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:movie_app/core/constants/api_constants.dart';
 import 'package:movie_app/core/network/dio_client.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
-import 'package:movie_app/domain/entities/favorite_entity.dart';
 
 abstract class FavoriteRemoteDataSource {
-  Future<List<FavoriteEntity>> getFavoriteMovies();
+  Future<List<MovieEntity>> getFavoriteMovies();
   Future<void> addFavorite(MovieEntity movie);
   Future<void> removeFavorite(int movieId);
 }
@@ -17,11 +16,11 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
       : _dio = dio ?? createDioClient(tokenGetter: tokenGetter);
 
   @override
-  Future<List<FavoriteEntity>> getFavoriteMovies() async {
+  Future<List<MovieEntity>> getFavoriteMovies() async {
     final response = await _dio.get(ApiConstants.favoritesGetEndpoint);
     if (response.data is List) {
       return (response.data as List)
-          .map((json) => FavoriteEntity.fromMap(json))
+          .map((json) => MovieEntity.favoriteFromMap(json))
           .toList();
     }
     return [];

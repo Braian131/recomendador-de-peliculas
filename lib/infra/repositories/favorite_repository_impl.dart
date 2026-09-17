@@ -1,5 +1,4 @@
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
-import 'package:movie_app/domain/entities/favorite_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/infra/datasources/favorite_remote_data_source.dart';
@@ -11,7 +10,7 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
       : _dataSource = dataSource ?? FavoriteRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken());
 
   @override
-  Future<List<FavoriteEntity>> getFavorites() async {
+  Future<List<MovieEntity>> getFavorites() async {
     return await _dataSource.getFavoriteMovies();
   }
 

@@ -9,15 +9,18 @@ class FavoritesPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final favoritesState = ref.watch(favoritesProvider);
+    final movies = ref.watch(favoritesProvider);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => ref.read(favoritesProvider.notifier).loadFavorites(),
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Favoritos')),
       body: RefreshIndicator(
         onRefresh: () => ref.read(favoritesProvider.notifier).loadFavorites(),
-        child: favoritesState.when(
-          data: (favorites) {
-            if (favorites.isEmpty) {
+        child: movies.when(
+          data: (movies) {
+            if (movies.isEmpty) {
               return Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -40,15 +43,14 @@ class FavoritesPage extends ConsumerWidget {
             }
             return ListView.builder(
               padding: const EdgeInsets.only(bottom: 16),
-              itemCount: favorites.length,
+              itemCount: movies.length,
               itemBuilder: (context, index) {
-                final favorite = favorites[index];
+                final movie = movies[index];
                 return MovieCard(
-                  key: ValueKey(favorite.movie.id),
-                  movie: favorite.movie,
+                  key: ValueKey(movie.id),
+                  movie: movie,
                   isFavorite: true,
-                  showFavoriteButton: true,
-                  onFavoriteTap: () => ref.read(favoritesProvider.notifier).removeFavorite(favorite.movie.id),
+                  showFavoriteButton: false,
                 );
               },
             );

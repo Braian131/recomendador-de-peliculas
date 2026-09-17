@@ -1,5 +1,7 @@
 Analyzing SistemaRecomendacion...                               
 
-  error • The named parameter 'disablePlaceholderOnCacheHit' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'disablePlaceholderOnCacheHit' • lib/widgets/movie_card.dart:46:23 • undefined_named_parameter
-  error • The named parameter 'errorBuilder' isn't defined. Try correcting the name to an existing named parameter's name, or defining a named parameter with the name 'errorBuilder' • lib/widgets/movie_card.dart:52:23 • undefined_named_parameter
+  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:14:30 • undefined_identifier
+  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:19:35 • undefined_identifier
+  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/favorites/favorites_page.dart:71:45 • undefined_identifier
+  error • The method 'fromMap' isn't defined for the type 'MovieEntity'. Try correcting the name to the name of an existing method, or defining a method named 'fromMap' • lib/infra/datasources/favorite_remote_data_source.dart:23:38 • undefined_method
 
