@@ -43,7 +43,9 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
 
   void _onFavoriteTap(MovieEntity movie) {
     setState(() => _togglingIds.add(movie.id));
-    ref.read(favoritesProvider.notifier).toggleFavorite(movie);
+    ref.read(favoritesProvider.notifier).toggleFavorite(movie).whenComplete(() {
+      if (mounted) setState(() => _togglingIds.remove(movie.id));
+    });
   }
 
   @override
