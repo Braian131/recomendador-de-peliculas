@@ -79,23 +79,25 @@ class MovieCard extends StatelessWidget {
                   ),
               ],
             ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    movie.title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
+Padding(
+               padding: const EdgeInsets.all(12),
+               child: Text(
+                 movie.title,
+                 style: const TextStyle(
+                   fontSize: 14,
+                   fontWeight: FontWeight.w600,
+                 ),
+                 maxLines: 3,
+                 overflow: TextOverflow.ellipsis,
+                 softWrap: true,
+                 strutStyle: StrutStyle(
+                   fontSize: 14,
+                   height: 1.3,
+                   forceStrutHeight: true,
+                   leading: 0.5,
+                 ),
+               ),
+             ),
           ],
         ),
       ),
