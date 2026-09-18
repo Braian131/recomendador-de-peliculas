@@ -18,7 +18,6 @@ final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<Mo
 
 class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
   final SearchUsecase _searchUsecase;
-  final AuthRepository _authRepository;
   final FavoriteRepository _favoriteRepository;
 
   HomeStateNotifier({
@@ -26,7 +25,6 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
     required AuthRepository authRepository,
     required FavoriteRepository favoriteRepository,
   })  : _searchUsecase = searchUsecase,
-        _authRepository = authRepository,
         _favoriteRepository = favoriteRepository,
         super(const AsyncValue.data([]));
 
@@ -51,13 +49,18 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
     if (index == -1) return;
 
     final currentMovie = currentMovies[index];
-    final updatedMovie = currentMovie.copyWith(isFavorite: !currentMovie.isFavorite);
+    final isFavorite = currentMovie.isFavorite;
+    final updatedMovie = currentMovie.copyWith(isFavorite: !isFavorite);
     final updatedMovies = [...currentMovies];
     updatedMovies[index] = updatedMovie;
     state = AsyncValue.data(updatedMovies);
 
     try {
-      await _favoriteRepository.toggleFavorite(movie, favorites);
+      if (isFavorite) {
+        await _favoriteRepository.removeFavorite(movie.id);
+      } else {
+        await _favoriteRepository.addFavorite(movie);
+      }
     } catch (e) {
       state = AsyncValue.data(currentMovies);
       rethrow;
