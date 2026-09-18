@@ -23,4 +23,14 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
   Future<void> removeFavorite(int movieId) async {
     await _dataSource.removeFavorite(movieId);
   }
+
+  @override
+  Future<void> toggleFavorite(MovieEntity movie, List<MovieEntity> currentFavorites) async {
+    final isFavorite = currentFavorites.any((m) => m.id == movie.id);
+    if (isFavorite) {
+      await _dataSource.removeFavorite(movie.id);
+    } else {
+      await _dataSource.addFavorite(movie);
+    }
+  }
 }

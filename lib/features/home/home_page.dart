@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
+import 'package:movie_app/features/favorites/favorites_provider.dart';
 import 'package:movie_app/features/home/home_provider.dart';
 import 'package:movie_app/widgets/movie_grid.dart';
 
@@ -38,7 +39,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       context.push('/auth/login', extra: {'returnTo': 'home', 'movie': movie});
       return;
     }
-    ref.read(homeProvider.notifier).toggleFavorite(movie);
+    final favorites = ref.read(favoritesProvider).value ?? [];
+    ref.read(homeProvider.notifier).toggleFavorite(movie, favorites);
   }
 
   @override

@@ -8,6 +8,7 @@ class MovieCardRow extends StatelessWidget {
   final bool showFavoriteButton;
   final double cardWidth;
   final double gap;
+  final Set<int>? togglingIds;
 
   const MovieCardRow({
     super.key,
@@ -16,6 +17,7 @@ class MovieCardRow extends StatelessWidget {
     this.showFavoriteButton = true,
     required this.cardWidth,
     required this.gap,
+    this.togglingIds,
   });
 
   @override
@@ -35,6 +37,7 @@ class MovieCardRow extends StatelessWidget {
                   onFavoriteTap: () => onFavoriteTap?.call(movies[i]),
                   showFavoriteButton: showFavoriteButton,
                   isFavorite: movies[i].isFavorite,
+                  isToggling: togglingIds?.contains(movies[i].id) ?? false,
                 ),
               ),
             ],

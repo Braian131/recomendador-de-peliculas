@@ -33,7 +33,7 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
       data: {
         'user_id': '1',
         'movie_title': movie.title,
-        'movie_id': movie.id,
+        'tmdb_id': movie.id,
       },
     );
   }

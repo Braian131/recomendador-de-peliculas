@@ -10,6 +10,7 @@ class MovieCard extends StatelessWidget {
   final VoidCallback? onFavoriteTap;
   final bool isFavorite;
   final bool showFavoriteButton;
+  final bool isToggling;
 
   static const double maxCardWidth = 220.0;
 
@@ -19,11 +20,13 @@ class MovieCard extends StatelessWidget {
     this.onFavoriteTap,
     this.isFavorite = false,
     this.showFavoriteButton = true,
+    this.isToggling = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final posterUrl = ImageUtils.getPosterUrl(movie.posterPath);
+    final showHeart = isFavorite && !isToggling;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -69,8 +72,8 @@ class MovieCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                       child: IconButton(
                         icon: Icon(
-                          isFavorite ? Icons.favorite : Icons.favorite_border,
-                          color: isFavorite ? Colors.red : Colors.white,
+                          showHeart ? Icons.favorite : Icons.favorite_border,
+                          color: showHeart ? Colors.red : Colors.white,
                           size: 20,
                         ),
                         onPressed: onFavoriteTap,

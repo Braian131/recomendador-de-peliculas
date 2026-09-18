@@ -8,6 +8,7 @@ class MovieGrid extends StatelessWidget {
   final void Function(MovieEntity)? onFavoriteTap;
   final bool showFavoriteButton;
   final double maxCardWidth;
+  final Set<int>? togglingIds;
 
   const MovieGrid({
     super.key,
@@ -15,6 +16,7 @@ class MovieGrid extends StatelessWidget {
     this.onFavoriteTap,
     this.showFavoriteButton = true,
     this.maxCardWidth = MovieCard.maxCardWidth,
+    this.togglingIds,
   });
 
   static const double _minCardWidth = 200.0;
@@ -63,6 +65,7 @@ class MovieGrid extends StatelessWidget {
                 showFavoriteButton: showFavoriteButton,
                 cardWidth: cardWidth,
                 gap: gap,
+                togglingIds: togglingIds,
               ),
             );
           }).toList(),

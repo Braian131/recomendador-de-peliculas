@@ -16,6 +16,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   bool _hasLoaded = false;
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  final Set<int> _togglingIds = {};
 
   @override
   void initState() {
@@ -38,6 +39,11 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
 
   void _onSearchChanged(String query) {
     setState(() => _searchQuery = query);
+  }
+
+  void _onFavoriteTap(MovieEntity movie) {
+    setState(() => _togglingIds.add(movie.id));
+    ref.read(favoritesProvider.notifier).toggleFavorite(movie);
   }
 
   @override
@@ -110,13 +116,17 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                   );
                 }
                 return RefreshIndicator(
-                  onRefresh: () => ref.read(favoritesProvider.notifier).loadFavorites(),
+                  onRefresh: () async {
+                    await ref.read(favoritesProvider.notifier).loadFavorites();
+                    if (mounted) setState(() => _togglingIds.clear());
+                  },
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     child: MovieGrid(
                       movies: filteredMovies,
-                      onFavoriteTap: (movie) => ref.read(favoritesProvider.notifier).removeFavorite(movie.id),
+                      onFavoriteTap: _onFavoriteTap,
                       showFavoriteButton: true,
+                      togglingIds: _togglingIds,
                     ),
                   ),
                 );
