@@ -6,36 +6,40 @@ class MovieCardRow extends StatelessWidget {
   final List<MovieEntity> movies;
   final void Function(MovieEntity)? onFavoriteTap;
   final bool showFavoriteButton;
-  final double maxCardWidth;
+  final double cardWidth;
+  final double gap;
 
   const MovieCardRow({
     super.key,
     required this.movies,
     this.onFavoriteTap,
     this.showFavoriteButton = true,
-    required this.maxCardWidth,
+    required this.cardWidth,
+    required this.gap,
   });
 
   @override
   Widget build(BuildContext context) {
     return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (int i = 0; i < movies.length; i++) ...[
-            if (i > 0) const SizedBox(width: 16),
-            ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: maxCardWidth),
-              child: MovieCard(
-                key: ValueKey(movies[i].id),
-                movie: movies[i],
-                onFavoriteTap: () => onFavoriteTap?.call(movies[i]),
-                showFavoriteButton: showFavoriteButton,
-                isFavorite: movies[i].isFavorite,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: gap),
+        child: Row(
+          children: [
+            for (int i = 0; i < movies.length; i++) ...[
+              if (i > 0) SizedBox(width: gap),
+              SizedBox(
+                width: cardWidth,
+                child: MovieCard(
+                  key: ValueKey(movies[i].id),
+                  movie: movies[i],
+                  onFavoriteTap: () => onFavoriteTap?.call(movies[i]),
+                  showFavoriteButton: showFavoriteButton,
+                  isFavorite: movies[i].isFavorite,
+                ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

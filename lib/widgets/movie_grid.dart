@@ -19,6 +19,7 @@ class MovieGrid extends StatelessWidget {
 
   static const double _minCardWidth = 200.0;
   static const double _spacing = 16.0;
+  static const int _maxColumns = 8;
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +31,18 @@ class MovieGrid extends StatelessWidget {
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final effectiveMinWidth = _minCardWidth.clamp(_minCardWidth, maxCardWidth);
-        final crossAxisCount = ((availableWidth + _spacing) / (effectiveMinWidth + _spacing))
+        final crossAxisCount = ((availableWidth - _spacing) / (effectiveMinWidth + _spacing))
             .floor()
-            .clamp(1, 5);
+            .clamp(1, _maxColumns);
+
+        final totalSpacing = (crossAxisCount + 1) * _spacing;
+        final availableForCards = availableWidth - totalSpacing;
+        final rawCardWidth = availableForCards / crossAxisCount;
+        final cardWidth = rawCardWidth.clamp(_minCardWidth, maxCardWidth);
+
+        final usedWidth = cardWidth * crossAxisCount + totalSpacing;
+        final extraSpace = availableWidth - usedWidth;
+        final gap = _spacing + extraSpace / (crossAxisCount + 1);
 
         final rows = <List<MovieEntity>>[];
         for (var i = 0; i < movies.length; i += crossAxisCount) {
@@ -51,7 +61,8 @@ class MovieGrid extends StatelessWidget {
                 movies: rowMovies,
                 onFavoriteTap: onFavoriteTap,
                 showFavoriteButton: showFavoriteButton,
-                maxCardWidth: maxCardWidth,
+                cardWidth: cardWidth,
+                gap: gap,
               ),
             );
           }).toList(),
@@ -75,9 +86,18 @@ class MovieGridSkeleton extends StatelessWidget {
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final effectiveMinWidth = MovieGrid._minCardWidth.clamp(MovieGrid._minCardWidth, maxCardWidth);
-        final crossAxisCount = ((availableWidth + MovieGrid._spacing) / (effectiveMinWidth + MovieGrid._spacing))
+        final crossAxisCount = ((availableWidth - MovieGrid._spacing) / (effectiveMinWidth + MovieGrid._spacing))
             .floor()
-            .clamp(1, 5);
+            .clamp(1, MovieGrid._maxColumns);
+
+        final totalSpacing = (crossAxisCount + 1) * MovieGrid._spacing;
+        final availableForCards = availableWidth - totalSpacing;
+        final rawCardWidth = availableForCards / crossAxisCount;
+        final cardWidth = rawCardWidth.clamp(MovieGrid._minCardWidth, maxCardWidth);
+
+        final usedWidth = cardWidth * crossAxisCount + totalSpacing;
+        final extraSpace = availableWidth - usedWidth;
+        final gap = MovieGrid._spacing + extraSpace / (crossAxisCount + 1);
 
         final rows = 2; // Show 2 rows of skeletons
 
@@ -88,19 +108,21 @@ class MovieGridSkeleton extends StatelessWidget {
                 bottom: rowIndex == rows - 1 ? 0 : MovieGrid._spacing,
               ),
               child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: List.generate(crossAxisCount, (colIndex) {
-                    return Padding(
-                      padding: EdgeInsets.only(
-                        left: colIndex > 0 ? MovieGrid._spacing : 0,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: maxCardWidth),
-                        child: const MovieCardSkeleton(),
-                      ),
-                    );
-                  }),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: gap),
+                  child: Row(
+                    children: List.generate(crossAxisCount, (colIndex) {
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          left: colIndex > 0 ? gap : 0,
+                        ),
+                        child: SizedBox(
+                          width: cardWidth,
+                          child: const MovieCardSkeleton(),
+                        ),
+                      );
+                    }),
+                  ),
                 ),
               ),
             );
