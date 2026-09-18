@@ -35,9 +35,25 @@ class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>
 
   Future<void> toggleFavorite(MovieEntity movie) async {
     final currentFavorites = state.value ?? [];
+    final index = currentFavorites.indexWhere((m) => m.id == movie.id);
+    if (index == -1) return;
+
+    final currentMovie = currentFavorites[index];
+    final isFavorite = currentMovie.isFavorite;
+
+    final updatedMovie = currentMovie.copyWith(isFavorite: !isFavorite);
+    final updatedFavorites = [...currentFavorites];
+    updatedFavorites[index] = updatedMovie;
+    state = AsyncValue.data(updatedFavorites);
+
     try {
-      await _repository.toggleFavorite(movie, currentFavorites);
+      if (isFavorite) {
+        await _repository.removeFavorite(movie.id);
+      } else {
+        await _repository.addFavorite(movie);
+      }
     } catch (e) {
+      state = AsyncValue.data(currentFavorites);
       rethrow;
     }
   }
