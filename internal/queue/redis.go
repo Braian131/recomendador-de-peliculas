@@ -192,9 +192,10 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			for t := range excludedTitles {
 				prompt += "- " + t + "\n"
 			}
-			prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
-			prompt += "Devuelve UNICAMENTE un JSON con un solo título: {\"movies\": [\"Title1\"]}. "
-			prompt += "No incluyas texto adicional, explicaciones o razones, solo el JSON."
+prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
+		prompt += "Recomienda 3 películas populares/bien conocidas que existan seguro en TMDB. "
+		prompt += "Devuelve UNICAMENTE un JSON con el formato: {\"movies\": [\"Title1\", \"Title2\", \"Title3\"]}. "
+		prompt += "No incluyas texto adicional, explicaciones o razones, solo el JSON."
 
 			resultStr, err = groqSvc.GenerateRecommendation(titlesForPrompt, prompt)
 		}

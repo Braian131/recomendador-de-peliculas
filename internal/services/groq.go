@@ -100,11 +100,11 @@ func (s *GroqService) GenerateRecommendation(movies []string, customPrompt strin
 
 func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 	if s.apiKey == "" {
-		return "", nil
+		return `{"movies":[]}`, nil
 	}
 	ctx := context.Background()
 
-	prompt := "Recomienda UNA SOLA película popular, clásica o aclamada por la crítica. Devuelve únicamente un JSON con el formato: {\"movies\": [\"TituloDeLaPelicula\"]}. No incluyas explicaciones ni texto adicional."
+	prompt := "Recomienda 3 películas populares, clásicas o aclamadas por la crítica que existan seguro en TMDB. Devuelve únicamente un JSON con el formato: {\"movies\": [\"Titulo1\", \"Titulo2\", \"Titulo3\"]}. No incluyas explicaciones ni texto adicional."
 
 	body := map[string]interface{}{
 		"model": "openai/gpt-oss-20b",
@@ -159,5 +159,5 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 		return groqResp.Choices[0].Message.Content, nil
 	}
 
-	return "No hay recomendación disponible", nil
+	return `{"movies":[]}`, nil
 }
