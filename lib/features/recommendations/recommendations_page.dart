@@ -16,6 +16,7 @@ class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   final Set<int> _togglingIds = {};
+  bool _isGettingNewRecommendation = false;
 
   @override
   void initState() {
@@ -46,6 +47,16 @@ class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
     setState(() => _togglingIds.remove(movie.id));
   }
 
+  Future<void> _onGetNewRecommendation() async {
+    if (_isGettingNewRecommendation) return;
+    setState(() => _isGettingNewRecommendation = true);
+    try {
+      await ref.read(recommendationsProvider.notifier).getNewRecommendation();
+    } finally {
+      if (mounted) setState(() => _isGettingNewRecommendation = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final movies = ref.watch(recommendationsProvider);
@@ -63,6 +74,17 @@ class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Recomendaciones')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _isGettingNewRecommendation ? null : _onGetNewRecommendation,
+        tooltip: 'Nueva recomendación',
+        child: _isGettingNewRecommendation
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+              )
+            : const Icon(Icons.auto_awesome),
+      ),
       body: Column(
         children: [
           Padding(

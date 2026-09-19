@@ -15,4 +15,9 @@ class RecommendationRepositoryImpl
   Future<List<MovieEntity>> getRecommendations() async {
     return await _dataSource.getRecommendations();
   }
+
+  @override
+  Future<MovieEntity> getNewRecommendation() async {
+    return await _dataSource.getNewRecommendation();
+  }
 }

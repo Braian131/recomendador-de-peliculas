@@ -5,6 +5,7 @@ import 'package:movie_app/domain/entities/movie_entity.dart';
 
 abstract class RecommendationRemoteDataSource {
   Future<List<MovieEntity>> getRecommendations();
+  Future<MovieEntity> getNewRecommendation();
 }
 
 class RecommendationRemoteDataSourceImpl
@@ -21,5 +22,13 @@ class RecommendationRemoteDataSourceImpl
     );
     final List<dynamic> data = response.data;
     return data.map((json) => MovieEntity.fromJson(json)).toList();
+  }
+
+  @override
+  Future<MovieEntity> getNewRecommendation() async {
+    final response = await _dio.get(
+      ApiConstants.recommendationsNewEndpoint,
+    );
+    return MovieEntity.fromJson(response.data);
   }
 }

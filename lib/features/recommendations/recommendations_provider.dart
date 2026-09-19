@@ -57,4 +57,17 @@ class RecommendationsStateNotifier extends StateNotifier<AsyncValue<List<MovieEn
       rethrow;
     }
   }
+
+  Future<void> getNewRecommendation() async {
+    final currentMovies = state.value ?? [];
+    state = const AsyncValue.loading();
+    try {
+      final newMovie = await _repository.getNewRecommendation();
+      final updatedMovies = [newMovie, ...currentMovies];
+      state = AsyncValue.data(updatedMovies);
+    } catch (e, stack) {
+      state = AsyncValue.data(currentMovies);
+      state = AsyncValue.error(e, stack);
+    }
+  }
 }
