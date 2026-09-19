@@ -7,5 +7,5 @@ abstract class ApiConstants {
   static const String favoritesPostEndpoint = '/favorites';
   static const String favoritesGetEndpoint = '/favorites?user_id=';
   static const String recommendationsPostEndpoint = '/recommendations';
-  static const String recommendationsGetEndpoint = '/recommendations/{id}';
+  static const String recommendationsGetEndpoint = '/recommendations';
 }

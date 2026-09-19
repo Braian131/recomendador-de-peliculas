@@ -72,9 +72,9 @@ class _MainShellState extends ConsumerState<MainShell> {
             label: 'Favoritos',
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.psychology_outlined),
-            activeIcon: Icon(Icons.psychology),
-            label: 'IA',
+            icon: Icon(Icons.auto_awesome_outlined),
+            activeIcon: Icon(Icons.auto_awesome),
+            label: 'Recomendaciones',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.person_outline),

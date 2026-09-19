@@ -1,5 +1,5 @@
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
-import 'package:movie_app/domain/entities/recommendation_entity.dart';
+import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
 import 'package:movie_app/infra/datasources/recommendation_remote_data_source.dart';
 
@@ -12,12 +12,7 @@ class RecommendationRepositoryImpl
       : _dataSource = dataSource ?? RecommendationRemoteDataSourceImpl(tokenGetter: () => sharedPreferences?.getToken());
 
   @override
-  Future<RecommendationEntity> generateRecommendations(String userId) async {
-    return await _dataSource.generateRecommendations(userId);
-  }
-
-  @override
-  Future<RecommendationEntity> getRecommendations(String id) async {
-    return await _dataSource.getRecommendations(id);
+  Future<List<MovieEntity>> getRecommendations() async {
+    return await _dataSource.getRecommendations();
   }
 }

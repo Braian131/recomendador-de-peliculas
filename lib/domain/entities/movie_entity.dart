@@ -31,8 +31,8 @@ class MovieEntity {
 
   factory MovieEntity.fromJson(Map<String, dynamic> json) {
     return MovieEntity(
-      id: json['id'] as int,
-      title: json['title'] as String,
+      id: (json['id'] ?? json['tmdb_id']) as int,
+      title: (json['title'] ?? json['movie_title']) as String,
       posterPath: json['poster_path'] as String?,
       isFavorite: json['favorite'] as bool,
     );

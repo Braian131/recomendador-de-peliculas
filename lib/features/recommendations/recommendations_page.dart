@@ -1,30 +1,150 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/domain/entities/movie_entity.dart';
+import 'package:movie_app/features/favorites/favorites_provider.dart';
+import 'package:movie_app/features/recommendations/recommendations_provider.dart';
+import 'package:movie_app/widgets/movie_grid.dart';
 
-class RecommendationsPage extends StatelessWidget {
+class RecommendationsPage extends ConsumerStatefulWidget {
   const RecommendationsPage({super.key});
 
   @override
+  ConsumerState<RecommendationsPage> createState() => _RecommendationsPageState();
+}
+
+class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  final Set<int> _togglingIds = {};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    setState(() => _searchQuery = query);
+  }
+
+  void _onFavoriteTap(MovieEntity movie) {
+    setState(() => _togglingIds.add(movie.id));
+    ref.read(favoritesProvider.notifier).toggleFavorite(movie);
+    setState(() => _togglingIds.remove(movie.id));
+  }
+
+  Future<void> _refreshRecommendations() async {
+    ref.invalidate(recommendationsProvider);
+    if (mounted) setState(() => _togglingIds.clear());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final recommendations = ref.watch(recommendationsProvider);
+
+    final filteredMovies = recommendations.when(
+      data: (list) => _searchQuery.isEmpty
+          ? list
+          : list.where((m) => m.title.toLowerCase().contains(_searchQuery.toLowerCase())).toList(),
+      loading: () => <MovieEntity>[],
+      error: (_, __) => <MovieEntity>[],
+    );
+
+    final isSearching = _searchQuery.isNotEmpty;
+    final showEmptyState = filteredMovies.isEmpty;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Recomendaciones IA')),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.psychology_outlined, size: 80, color: Colors.grey),
-            const SizedBox(height: 16),
-            const Text(
-              'Próximamente',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      appBar: AppBar(title: const Text('Recomendaciones')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: 'Buscar películas...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchController.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () {
+                          _searchController.clear();
+                          _onSearchChanged('');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: Colors.grey[100],
+              ),
+              onChanged: _onSearchChanged,
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'Las recomendaciones con IA estarán disponibles pronto',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-              textAlign: TextAlign.center,
+          ),
+          Expanded(
+            child: recommendations.when(
+              data: (allMovies) {
+                if (showEmptyState) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.search_off, size: 64, color: Colors.grey),
+                        const SizedBox(height: 16),
+                        Text(
+                          isSearching
+                              ? 'No se encontraron resultados con esa búsqueda'
+                              : 'No hay recomendaciones disponibles',
+                          style: const TextStyle(fontSize: 16, color: Colors.grey),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: _refreshRecommendations,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Actualizar'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: _refreshRecommendations,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    child: MovieGrid(
+                      movies: filteredMovies,
+                      onFavoriteTap: _onFavoriteTap,
+                      showFavoriteButton: true,
+                      togglingIds: _togglingIds,
+                    ),
+                  ),
+                );
+              },
+              loading: () => RefreshIndicator(
+                onRefresh: _refreshRecommendations,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: const MovieGridSkeleton(),
+                ),
+              ),
+              error: (error, _) => Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                    const SizedBox(height: 16),
+                    Text('Error: $error', textAlign: TextAlign.center),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _refreshRecommendations,
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
