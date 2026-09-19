@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/models"
 	"net/http"
@@ -11,6 +13,13 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 )
+
+type PubSubMessage struct {
+	JobID   string `json:"job_id"`
+	MovieID uint   `json:"movie_id,omitempty"`
+	Status  string `json:"status,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
 
 func RecommendationsCreate(c *gin.Context) {
 	userID, _ := c.Get("user_id")
@@ -165,22 +174,52 @@ func RecommendationsNew(c *gin.Context) {
 	defer cancel()
 
 	ch := pubsub.Channel()
-	select {
-	case <-ctx.Done():
-		// Timeout - verificar estado en Redis
-		status, _ := rdb.Get(context.Background(), statusKey).Result()
-		if status == "completed" {
-			// Ya completó pero no recibimos el mensaje, consultar BD
-			returnLatestRecommendation(c, userIDUint)
+	for {
+		select {
+		case <-ctx.Done():
+			// Timeout - verificar estado en Redis
+			status, _ := rdb.Get(context.Background(), statusKey).Result()
+			if status == "completed" {
+				// Ya completó pero no recibimos el mensaje, consultar BD
+				returnLatestRecommendation(c, userIDUint)
+				return
+			}
+			c.JSON(http.StatusAccepted, gin.H{"status": "pending", "message": "procesando, intente nuevamente"})
 			return
-		}
-		c.JSON(http.StatusAccepted, gin.H{"status": "pending", "message": "procesando, intente nuevamente"})
-		return
-	case msg := <-ch:
-		if msg.Payload == id {
-			// Recibido, consultar la última recomendación guardada
-			returnLatestRecommendation(c, userIDUint)
-			return
+		case msg := <-ch:
+			// Parsear mensaje JSON del Pub/Sub
+			var pubSubMsg PubSubMessage
+			if err := json.Unmarshal([]byte(msg.Payload), &pubSubMsg); err != nil {
+				log.Printf("Error parseando mensaje Pub/Sub: %v, payload: %s", err, msg.Payload)
+				// Fallback: consultar última recomendación
+				returnLatestRecommendation(c, userIDUint)
+				return
+			}
+
+			// Verificar que el mensaje sea para nuestro job_id
+			if pubSubMsg.JobID != id {
+				// No es nuestro mensaje, seguir esperando
+				continue
+			}
+
+			switch pubSubMsg.Status {
+			case "completed":
+				if pubSubMsg.MovieID != 0 {
+					// Consultar la película específica por movie_id
+					returnRecommendationByMovieID(c, pubSubMsg.MovieID)
+					return
+				}
+				// Fallback si no hay movie_id
+				returnLatestRecommendation(c, userIDUint)
+				return
+			case "failed":
+				c.JSON(http.StatusInternalServerError, gin.H{"error": pubSubMsg.Error})
+				return
+			default:
+				// Fallback para mensajes antiguos sin status
+				returnLatestRecommendation(c, userIDUint)
+				return
+			}
 		}
 	}
 }
@@ -194,6 +233,27 @@ func returnLatestRecommendation(c *gin.Context, userIDUint uint) {
 
 	var recommendation models.Recommendation
 	if err := db.Preload("Movie").Where("user_id = ?", userIDUint).Order("created_at DESC").First(&recommendation).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "no se encontró recomendación"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"tmdb_id":      recommendation.Movie.TMDBID,
+		"movie_title":  recommendation.Movie.Title,
+		"poster_path":  recommendation.Movie.PosterPath,
+		"favorite":     false,
+	})
+}
+
+func returnRecommendationByMovieID(c *gin.Context, movieID uint) {
+	db := config.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
+		return
+	}
+
+	var recommendation models.Recommendation
+	if err := db.Preload("Movie").Where("movie_id = ?", movieID).First(&recommendation).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "no se encontró recomendación"})
 		return
 	}

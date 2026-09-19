@@ -17,6 +17,13 @@ import (
 	"microservicio-peliculas/internal/services"
 )
 
+type PubSubMessage struct {
+	JobID   string `json:"job_id"`
+	MovieID uint   `json:"movie_id,omitempty"`
+	Status  string `json:"status,omitempty"`
+	Error   string `json:"error,omitempty"`
+}
+
 const (
 	maxRetries      = 3
 	retryBackoff    = 2 * time.Second
@@ -115,6 +122,17 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			}
 		}()
 
+		// Adquirir lock por usuario para evitar race conditions
+		lockKey := "lock:reco:" + userID
+		lockAcquired, lockErr := rdb.SetNX(context.Background(), lockKey, idStr, 5*time.Minute).Result()
+		if lockErr != nil || !lockAcquired {
+			log.Printf("No se pudo adquirir lock para user %s, recomendación %s", userID, idStr)
+			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
+			return
+		}
+		// Liberar lock al finalizar
+		defer rdb.Del(context.Background(), lockKey).Err()
+
 		// 1. Obtener favoritos del usuario
 		var favorites []models.Favorite
 		if db != nil {
@@ -201,7 +219,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		}
 
 		// 6. Buscar cada título en TMDB y persistir en PostgreSQL
-		var lastMovieTitle string
+		var createdMovieID uint
 		for _, movieTitle := range groqResult.Movies {
 			// Buscar en TMDB
 			tmdbMovies, err := services.SearchTMDBMovies(movieTitle)
@@ -263,20 +281,26 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 				}
 			}
 
-			lastMovieTitle = movieTitle
+			createdMovieID = movie.ID
+			break // Solo guardar la primera recomendación exitosa
 		}
 
-		// Actualizar Redis con el estado completado y publicar en Pub/Sub
-		if lastMovieTitle != "" {
+		// Actualizar Redis con el estado y publicar en Pub/Sub
+		if createdMovieID != 0 {
 			rdb.Set(context.Background(), "reco_status:"+idStr, "completed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
-			// Publicar en Pub/Sub para notificar al handler que espera
-			rdb.Publish(context.Background(), "reco_done:"+idStr, idStr).Err()
-			log.Printf("recomendación %s actualizada a 'completed' con título: %s", idStr, lastMovieTitle)
+			// Publicar en Pub/Sub con el movie_id creado
+			msg := PubSubMessage{JobID: idStr, MovieID: createdMovieID, Status: "completed"}
+			msgBytes, _ := json.Marshal(msg)
+			rdb.Publish(context.Background(), "reco_done:"+idStr, string(msgBytes)).Err()
+			log.Printf("recomendación %s actualizada a 'completed' con movie_id: %d", idStr, createdMovieID)
 		} else {
 			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
-			rdb.Publish(context.Background(), "reco_done:"+idStr, idStr).Err()
+			// Publicar fallo en Pub/Sub
+			msg := PubSubMessage{JobID: idStr, Status: "failed", Error: "no se pudo procesar ninguna película"}
+			msgBytes, _ := json.Marshal(msg)
+			rdb.Publish(context.Background(), "reco_done:"+idStr, string(msgBytes)).Err()
 			log.Printf("recomendación %s falló: no se pudo procesar ninguna película", idStr)
 		}
 
