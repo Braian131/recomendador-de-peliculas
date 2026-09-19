@@ -44,13 +44,8 @@ Content-Type: application/json
 DELETE http://localhost:8080/favorites/38
 Authorization: Bearer {{login.response.body.token}}
 
-### Solicitar recomendaciones nuevas (Worker + Groq)
-# @name recommendation
-POST http://localhost:8080/recommendations
-Authorization: Bearer {{login.response.body.token}}
-
-### Polling del estado de la recomendación (reemplaza el ID)
-GET http://localhost:8080/recommendations/{{recommendation.response.body.id}}
+### Solicitar recomendaciones nuevas (Groq)
+GET http://localhost:8080/recommendations/new
 Authorization: Bearer {{login.response.body.token}}
 
 ### Historial de recomendaciones

@@ -112,3 +112,96 @@ func RecommendationsHistory(c *gin.Context) {
 
 	c.JSON(http.StatusOK, response)
 }
+
+// GET /recommendations/new - Genera nueva recomendación y espera resultado (long-polling)
+func RecommendationsNew(c *gin.Context) {
+	userID, _ := c.Get("user_id")
+	if userID == nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "usuario no autenticado"})
+		return
+	}
+
+	userIDUint := userID.(uint)
+
+	db := config.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
+		return
+	}
+
+	var user models.User
+	if err := db.First(&user, userIDUint).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
+		return
+	}
+
+	id := uuid.NewString()
+	statusKey := "reco_status:" + id
+
+	rdb := config.GetRedis()
+	if rdb == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "redis no disponible"})
+		return
+	}
+
+	// Guardar estado inicial en Redis
+	if err := rdb.Set(context.Background(), statusKey, "pending", 1*time.Hour).Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "error guardando estado"})
+		return
+	}
+
+	// Encolar trabajo
+	if err := rdb.LPush(context.Background(), "recommendations-queue", fmt.Sprintf("%d:%s", userIDUint, id)).Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "error encolando trabajo"})
+		return
+	}
+
+	// Suscribirse al canal de notificación
+	pubsub := rdb.Subscribe(context.Background(), "reco_done:"+id)
+	defer pubsub.Close()
+
+	// Esperar mensaje con timeout de 60 segundos
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	ch := pubsub.Channel()
+	select {
+	case <-ctx.Done():
+		// Timeout - verificar estado en Redis
+		status, _ := rdb.Get(context.Background(), statusKey).Result()
+		if status == "completed" {
+			// Ya completó pero no recibimos el mensaje, consultar BD
+			returnLatestRecommendation(c, userIDUint)
+			return
+		}
+		c.JSON(http.StatusAccepted, gin.H{"status": "pending", "message": "procesando, intente nuevamente"})
+		return
+	case msg := <-ch:
+		if msg.Payload == id {
+			// Recibido, consultar la última recomendación guardada
+			returnLatestRecommendation(c, userIDUint)
+			return
+		}
+	}
+}
+
+func returnLatestRecommendation(c *gin.Context, userIDUint uint) {
+	db := config.GetDB()
+	if db == nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
+		return
+	}
+
+	var recommendation models.Recommendation
+	if err := db.Preload("Movie").Where("user_id = ?", userIDUint).Order("created_at DESC").First(&recommendation).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "no se encontró recomendación"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"tmdb_id":      recommendation.Movie.TMDBID,
+		"movie_title":  recommendation.Movie.Title,
+		"poster_path":  recommendation.Movie.PosterPath,
+		"favorite":     false,
+	})
+}

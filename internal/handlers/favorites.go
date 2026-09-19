@@ -119,7 +119,7 @@ func CreateFavorite(c *gin.Context) {
 	}
 
 	db.Create(&favorite)
-	c.JSON(http.StatusCreated, favoriteToResponse(favorite))
+	c.Status(http.StatusCreated)
 }
 
 // CheckIfFavorite verifica si una película está en favoritos de un usuario

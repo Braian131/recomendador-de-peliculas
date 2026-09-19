@@ -192,6 +192,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		}
 
 		// 6. Buscar cada título en TMDB y persistir en PostgreSQL
+		var lastMovieTitle string
 		for _, movieTitle := range groqResult.Movies {
 			// Buscar en TMDB
 			tmdbMovies, err := services.SearchTMDBMovies(movieTitle)
@@ -253,10 +254,21 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 				}
 			}
 
-			// Actualizar Redis con el estado completado (solo string "completed")
+			lastMovieTitle = movieTitle
+		}
+
+		// Actualizar Redis con el estado completado y publicar en Pub/Sub
+		if lastMovieTitle != "" {
 			rdb.Set(context.Background(), "reco_status:"+idStr, "completed", 1*time.Hour).Err()
 			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
-			log.Printf("recomendación %s actualizada a 'completed' con título: %s", idStr, movieTitle)
+			// Publicar en Pub/Sub para notificar al handler que espera
+			rdb.Publish(context.Background(), "reco_done:"+idStr, idStr).Err()
+			log.Printf("recomendación %s actualizada a 'completed' con título: %s", idStr, lastMovieTitle)
+		} else {
+			rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
+			rdb.SRem(context.Background(), "reco_pending", idStr).Err()
+			rdb.Publish(context.Background(), "reco_done:"+idStr, idStr).Err()
+			log.Printf("recomendación %s falló: no se pudo procesar ninguna película", idStr)
 		}
 
 		metrics.TotalProcessed++

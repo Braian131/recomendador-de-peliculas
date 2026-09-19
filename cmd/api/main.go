@@ -128,10 +128,7 @@ func main() {
 	r.DELETE("/favorites/:tmdb_id", handlers.DeleteFavorite)
 
 	// Rutas de recomendaciones
-	r.POST("/recommendations", handlers.RecommendationsCreate)
-	r.GET("/recommendations/:id", handlers.RecommendationsGet)
-
-	// Ruta de historial de recomendaciones
+	r.GET("/recommendations/new", handlers.RecommendationsNew)
 	r.GET("/recommendations", handlers.RecommendationsHistory)
 
 	// Arrancar servidor
