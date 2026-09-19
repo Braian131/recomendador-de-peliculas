@@ -151,26 +151,35 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			excludedTitles[r.Movie.Title] = true
 		}
 
-		// 3. Build custom prompt for Groq
-		var titlesForPrompt []string
-		for _, f := range favorites {
-			titlesForPrompt = append(titlesForPrompt, f.Movie.Title)
-		}
+		// 3. Build prompt and call Groq
+		var resultStr string
+		var err error
 
-		prompt := "Genera recomendaciones basadas en estas películas favoritas del usuario:\n"
-		for _, t := range titlesForPrompt {
-			prompt += "- " + t + "\n"
-		}
-		prompt += "\nPelículas ya recomendadas/excluidas (no deben aparecer en los resultados):\n"
-		for t := range excludedTitles {
-			prompt += "- " + t + "\n"
-		}
-		prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
-		prompt += "Devuelve UNICAMENTE un JSON con un solo título: {\"movies\": [\"Title1\"]}. "
-		prompt +="No incluyas texto adicional, explicaciones o razones, solo el JSON."
+		if len(favorites) == 0 {
+			// Sin favoritos: usar recomendación general
+			log.Printf("Usuario %s sin favoritos, usando recomendación general", userID)
+			resultStr, err = groqSvc.GenerateGeneralRecommendation()
+		} else {
+			// Con favoritos: usar recomendación personalizada
+			var titlesForPrompt []string
+			for _, f := range favorites {
+				titlesForPrompt = append(titlesForPrompt, f.Movie.Title)
+			}
 
-		// 4. Llamar a Groq con prompt personalizado
-		resultStr, err := groqSvc.GenerateRecommendation(titlesForPrompt, prompt)
+			prompt := "Genera recomendaciones basadas en estas películas favoritas del usuario:\n"
+			for _, t := range titlesForPrompt {
+				prompt += "- " + t + "\n"
+			}
+			prompt += "\nPelículas ya recomendadas/excluidas (no deben aparecer en los resultados):\n"
+			for t := range excludedTitles {
+				prompt += "- " + t + "\n"
+			}
+			prompt += "\nInstrucción importante: No recomiendes ninguna película que aparezca en la lista de excluidas anterior. "
+			prompt += "Devuelve UNICAMENTE un JSON con un solo título: {\"movies\": [\"Title1\"]}. "
+			prompt += "No incluyas texto adicional, explicaciones o razones, solo el JSON."
+
+			resultStr, err = groqSvc.GenerateRecommendation(titlesForPrompt, prompt)
+		}
 		if err != nil {
 			log.Printf("Groq error for %s: %v", idStr, err)
 			metrics.TotalGroqErrors++
@@ -217,7 +226,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 					// Crear nueva Movie
 					movie = models.Movie{
 						TMDBID:     tmdbID,
-						Title:      movieTitle,
+						Title:      tmdbMovie.Title,
 						PosterPath: tmdbMovie.PosterPath,
 					}
 					if result := db.Create(&movie); result.Error != nil {

@@ -104,7 +104,7 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 	}
 	ctx := context.Background()
 
-	prompt := "Genera una recomendación general de películas populares, clasicas o recomendadas por la critica. Proporciona una lista de 5 películas con una breve descripcion de cada una en formato de texto corto."
+	prompt := "Recomienda UNA SOLA película popular, clásica o aclamada por la crítica. Devuelve únicamente un JSON con el formato: {\"movies\": [\"TituloDeLaPelicula\"]}. No incluyas explicaciones ni texto adicional."
 
 	body := map[string]interface{}{
 		"model": "openai/gpt-oss-20b",
