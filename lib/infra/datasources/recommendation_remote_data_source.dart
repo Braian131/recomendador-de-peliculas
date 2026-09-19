@@ -20,8 +20,10 @@ class RecommendationRemoteDataSourceImpl
     final response = await _dio.get(
       ApiConstants.recommendationsGetEndpoint,
     );
-    final List<dynamic> data = response.data;
-    return data.map((json) => MovieEntity.fromJson(json)).toList();
+    final data = response.data;
+    if (data == null) return [];
+    final List<dynamic> list = data;
+    return list.map((json) => MovieEntity.fromJson(json)).toList();
   }
 
   @override
