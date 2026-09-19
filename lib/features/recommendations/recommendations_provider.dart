@@ -60,13 +60,15 @@ class RecommendationsStateNotifier extends StateNotifier<AsyncValue<List<MovieEn
 
   Future<void> getNewRecommendation() async {
     final currentMovies = state.value ?? [];
-    state = const AsyncValue.loading();
     try {
       final newMovie = await _repository.getNewRecommendation();
+
+      // Deduplicate: don't add if already in list
+      if (currentMovies.any((m) => m.id == newMovie.id)) return;
+
       final updatedMovies = [newMovie, ...currentMovies];
       state = AsyncValue.data(updatedMovies);
     } catch (e, stack) {
-      state = AsyncValue.data(currentMovies);
       state = AsyncValue.error(e, stack);
     }
   }
