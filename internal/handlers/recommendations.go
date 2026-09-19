@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/models"
-	"microservicio-peliculas/internal/services"
 	"net/http"
 	"time"
 
@@ -79,38 +78,35 @@ func RecommendationsHistory(c *gin.Context) {
 	var recommendations []models.Recommendation
 	db := config.GetDB()
 	if db != nil {
-		db.Where("user_id = ?", userIDUint).Order("created_at DESC").Find(&recommendations)
+		db.Preload("Movie").Where("user_id = ?", userIDUint).Order("created_at DESC").Find(&recommendations)
 	}
 
-	// Fetch poster_path from TMDB for each recommendation
-	posterMap := make(map[int]string)
-	for _, r := range recommendations {
-		if r.TMDBID > 0 {
-			movie, err := services.GetTMDBMovieByID(r.TMDBID)
-			if err == nil && movie != nil && movie.PosterPath != "" {
-				posterMap[r.TMDBID] = movie.PosterPath
-			}
-		}
+	// Fetch user's favorite MovieIDs for checking favorite status
+	var favoriteMovieIDs []uint
+	if db != nil {
+		db.Model(&models.Favorite{}).Where("user_id = ?", userIDUint).Pluck("movie_id", &favoriteMovieIDs)
+	}
+	favoriteSet := make(map[uint]bool)
+	for _, id := range favoriteMovieIDs {
+		favoriteSet[id] = true
 	}
 
-	// Enrich recommendations with poster_path
+	// Enrich recommendations with favorite status
 	type RecommendationResponse struct {
-		ID        uint   `json:"id"`
-		Title     string `json:"title"`
-		TMDBID    int    `json:"tmdb_id"`
+		ID         uint   `json:"id"`
+		Title      string `json:"title"`
+		TMDBID     int    `json:"tmdb_id"`
 		PosterPath string `json:"poster_path"`
+		Favorite   bool   `json:"favorite"`
 	}
 	var response []RecommendationResponse
 	for _, r := range recommendations {
-		poster := ""
-		if p, ok := posterMap[r.TMDBID]; ok {
-			poster = p
-		}
 		response = append(response, RecommendationResponse{
-			ID:        r.ID,
-			Title:     r.Title,
-			TMDBID:    r.TMDBID,
-			PosterPath: poster,
+			ID:         r.ID,
+			Title:      r.Movie.Title,
+			TMDBID:     r.Movie.TMDBID,
+			PosterPath: r.Movie.PosterPath,
+			Favorite:   favoriteSet[r.MovieID],
 		})
 	}
 

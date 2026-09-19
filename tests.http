@@ -1,12 +1,12 @@
 ### Buscar peliculas
-GET http://localhost:8080/search?q=eterno+resplandor
+GET http://localhost:8080/search?q=a
 
 ### Buscar peliculas con sesion iniciada
 GET http://localhost:8080/search?q=Inception
 Authorization: Bearer {{login.response.body.token}}
 
 ### Detallar una pelicula
-Get http://localhost:8080/movies/53759
+Get http://localhost:8080/movies/38
 
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
@@ -37,12 +37,11 @@ Authorization: Bearer {{login.response.body.token}}
 Content-Type: application/json
 
 {
-  "movie_title": "Inception: The Cobol Job",
-  "tmdb_id": 64956
+  "tmdb_id": 13863
 }
 
 ### Eliminar un favorito (reemplaza el ID)
-DELETE http://localhost:8080/favorites/64956
+DELETE http://localhost:8080/favorites/38
 Authorization: Bearer {{login.response.body.token}}
 
 ### Solicitar recomendaciones nuevas (Worker + Groq)

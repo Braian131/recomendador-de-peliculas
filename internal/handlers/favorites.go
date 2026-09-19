@@ -18,6 +18,16 @@ type FavoriteResponse struct {
 	PosterPath string `json:"poster_path"`
 }
 
+// favoriteToResponse convierte un Favorite con Movie precargado a FavoriteResponse
+func favoriteToResponse(f models.Favorite) FavoriteResponse {
+	return FavoriteResponse{
+		ID:         f.ID,
+		MovieTitle: f.Movie.Title,
+		TMDBID:     f.Movie.TMDBID,
+		PosterPath: f.Movie.PosterPath,
+	}
+}
+
 // GET /favorites: Listar favoritos de un usuario (user_id obtenido del token JWT)
 func ListFavorites(c *gin.Context) {
 	userID, _ := c.Get("user_id")
@@ -26,36 +36,17 @@ func ListFavorites(c *gin.Context) {
 		return
 	}
 
+	userIDUint := userID.(uint)
+
 	var favorites []models.Favorite
 	db := config.GetDB()
 	if db != nil {
-		db.Where("user_id = ?", userID).Find(&favorites)
+		db.Preload("Movie").Where("user_id = ?", userIDUint).Find(&favorites)
 	}
 
-	// Fetch poster_path from TMDB for each favorite
-	posterMap := make(map[int]string)
-	for _, f := range favorites {
-		if f.TMDBID > 0 {
-			movie, err := services.GetTMDBMovieByID(f.TMDBID)
-			if err == nil && movie != nil && movie.PosterPath != "" {
-				posterMap[f.TMDBID] = movie.PosterPath
-			}
-		}
-	}
-
-	// Enrich favorites with poster_path
 	var response []FavoriteResponse
 	for _, f := range favorites {
-		poster := ""
-		if p, ok := posterMap[f.TMDBID]; ok {
-			poster = p
-		}
-		response = append(response, FavoriteResponse{
-			ID:         f.ID,
-			MovieTitle: f.MovieTitle,
-			TMDBID:     f.TMDBID,
-			PosterPath: poster,
-		})
+		response = append(response, favoriteToResponse(f))
 	}
 
 	c.JSON(http.StatusOK, response)
@@ -72,8 +63,7 @@ func CreateFavorite(c *gin.Context) {
 	userIDUint := userID.(uint)
 
 	var input struct {
-		MovieTitle string `json:"movie_title" binding:"required"`
-		TMDBID     int    `json:"tmdb_id" binding:"required"`
+		TMDBID int `json:"tmdb_id" binding:"required"`
 	}
 
 	if c.ShouldBindJSON(&input) != nil {
@@ -93,26 +83,43 @@ func CreateFavorite(c *gin.Context) {
 		return
 	}
 
+	// Buscar la película en TMDB para obtener título y poster
+	tmdbMovie, err := services.GetTMDBMovieByID(input.TMDBID)
+	if err != nil || tmdbMovie == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "película no encontrada en TMDB"})
+		return
+	}
+
+	// Upsert Movie
+	var movie models.Movie
+	if result := db.Where("tmdb_id = ?", input.TMDBID).First(&movie); result.Error != nil {
+		movie = models.Movie{
+			TMDBID:     tmdbMovie.ID,
+			Title:      tmdbMovie.Title,
+			PosterPath: tmdbMovie.PosterPath,
+		}
+		if result := db.Create(&movie); result.Error != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "error guardando película"})
+			return
+		}
+	} else if movie.PosterPath == "" && tmdbMovie.PosterPath != "" {
+		db.Model(&movie).Update("poster_path", tmdbMovie.PosterPath)
+	}
+
 	// Verificar si ya es favorito
 	var existingFavorite models.Favorite
-	if err := db.First(&existingFavorite, "user_id = ? AND movie_title = ?", userIDUint, input.MovieTitle).Error; err == nil {
+	if err := db.First(&existingFavorite, "user_id = ? AND movie_id = ?", userIDUint, movie.ID).Error; err == nil {
 		c.JSON(http.StatusConflict, gin.H{"error": "esta película ya está en favoritos"})
 		return
 	}
 
 	favorite := models.Favorite{
-		UserID:     userIDUint,
-		MovieTitle: input.MovieTitle,
-		TMDBID:     input.TMDBID,
+		UserID:  userIDUint,
+		MovieID: movie.ID,
 	}
 
 	db.Create(&favorite)
-	c.JSON(http.StatusCreated, FavoriteResponse{
-		ID:         favorite.ID,
-		MovieTitle: favorite.MovieTitle,
-		TMDBID:     favorite.TMDBID,
-		PosterPath: "",
-	})
+	c.JSON(http.StatusCreated, favoriteToResponse(favorite))
 }
 
 // CheckIfFavorite verifica si una película está en favoritos de un usuario
@@ -122,7 +129,10 @@ func CheckIfFavorite(userID uint, tmdbID int) bool {
 		return false
 	}
 	var count int64
-	db.Model(&models.Favorite{}).Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).Count(&count)
+	db.Model(&models.Favorite{}).
+		Joins("JOIN movies ON movies.id = favorites.movie_id").
+		Where("favorites.user_id = ? AND movies.tmdb_id = ?", userID, tmdbID).
+		Count(&count)
 	return count > 0
 }
 
@@ -148,8 +158,16 @@ func DeleteFavorite(c *gin.Context) {
 		return
 	}
 
+	// Buscar Movie por TMDBID
+	var movie models.Movie
+	if err := db.First(&movie, "tmdb_id = ?", tmdbID).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
+		return
+	}
+
+	// Buscar y eliminar favorito
 	var favorite models.Favorite
-	if err := db.First(&favorite, "user_id = ? AND tmdb_id = ?", userIDUint, tmdbID).Error; err != nil {
+	if err := db.First(&favorite, "user_id = ? AND movie_id = ?", userIDUint, movie.ID).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada en favoritos"})
 		return
 	}

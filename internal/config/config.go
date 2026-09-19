@@ -44,7 +44,7 @@ func Init() {
 	}
 
 	// Solo migrar tablas de negocio
-	DB.AutoMigrate(&models.User{}, &models.Favorite{}, &models.Recommendation{})
+	DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{})
 
 	redisAddr := os.Getenv("REDIS_HOST") + ":" + os.Getenv("REDIS_PORT")
 	Rdb = redis.NewClient(&redis.Options{

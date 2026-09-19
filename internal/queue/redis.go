@@ -118,7 +118,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		// 1. Obtener favoritos del usuario
 		var favorites []models.Favorite
 		if db != nil {
-			if result := db.Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
+			if result := db.Preload("Movie").Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
 				log.Printf("DB error getting favorites for user %s: %v", userID, result.Error)
 				metrics.TotalDbErrors++
 				rdb.Set(context.Background(), "reco_status:"+idStr, "failed", 1*time.Hour).Err()
@@ -134,7 +134,7 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		// 2. Obtener recomendaciones previas para esta lista de excluidas
 		var priorRecs []models.Recommendation
 		if db != nil {
-			if result := db.Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
+			if result := db.Preload("Movie").Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
 				log.Printf("DB error getting prior recommendations for user %s: %v", userID, result.Error)
 				metrics.TotalDbErrors++
 				rdb.Set(context.Background(), "reco_status:"+idStr, `{"status":"failed","error":"db error"}`, 1*time.Hour).Err()
@@ -145,16 +145,16 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 		// Construir lista de títulos excluidos (favoritos + previously recommended)
 		excludedTitles := make(map[string]bool)
 		for _, f := range favorites {
-			excludedTitles[f.MovieTitle] = true
+			excludedTitles[f.Movie.Title] = true
 		}
 		for _, r := range priorRecs {
-			excludedTitles[r.Title] = true
+			excludedTitles[r.Movie.Title] = true
 		}
 
 		// 3. Build custom prompt for Groq
 		var titlesForPrompt []string
 		for _, f := range favorites {
-			titlesForPrompt = append(titlesForPrompt, f.MovieTitle)
+			titlesForPrompt = append(titlesForPrompt, f.Movie.Title)
 		}
 
 		prompt := "Genera recomendaciones basadas en estas películas favoritas del usuario:\n"
@@ -209,20 +209,41 @@ func processRecommendation(idStr string, userID string, rdb *redis.Client, groqS
 			tmdbMovie := tmdbMovies[0]
 			tmdbID := tmdbMovie.ID
 
-			// Persistir en PostgreSQL (title, tmdb_id)
+			// Upsert Movie
+			var movie models.Movie
+			if db != nil {
+				if result := db.Where("tmdb_id = ?", tmdbID).First(&movie); result.Error != nil {
+					// Crear nueva Movie
+					movie = models.Movie{
+						TMDBID:     tmdbID,
+						Title:      movieTitle,
+						PosterPath: tmdbMovie.PosterPath,
+					}
+					if result := db.Create(&movie); result.Error != nil {
+						log.Printf("Error creando Movie para '%s': %v", movieTitle, result.Error)
+						metrics.TotalDbErrors++
+						continue
+					}
+				} else {
+					// Actualizar PosterPath si no tiene
+					if movie.PosterPath == "" && tmdbMovie.PosterPath != "" {
+						db.Model(&movie).Update("poster_path", tmdbMovie.PosterPath)
+					}
+				}
+			}
+
+			// Verificar si ya existe Recommendation para este user + movie
 			var existing models.Recommendation
 			if db != nil {
-				if result := db.Where("user_id = ? AND tmdb_id = ?", userID, tmdbID).First(&existing); result.Error == nil {
+				if result := db.Where("user_id = ? AND movie_id = ?", userID, movie.ID).First(&existing); result.Error == nil {
 					// Ya existe, saltar
 					continue
 				}
 			}
 
 			recommendation := models.Recommendation{
-				UserID:   stringToUint(userID),
-				TMDBID:   tmdbID,
-				Title:    movieTitle,
-				
+				UserID:  stringToUint(userID),
+				MovieID: movie.ID,
 			}
 			if db != nil {
 				if result := db.Create(&recommendation); result.Error != nil {
