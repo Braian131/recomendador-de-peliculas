@@ -22,9 +22,6 @@ Dio createDioClient({TokenGetter? tokenGetter}) {
         handler.next(options);
       },
       onError: (DioException error, ErrorInterceptorHandler handler) {
-        if (error.response?.statusCode == 401) {
-          // Token expired or invalid - will be handled by router refresh
-        }
         handler.next(error);
       },
       onResponse: (Response<dynamic> response, ResponseInterceptorHandler handler) {

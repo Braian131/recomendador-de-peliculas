@@ -1,4 +1,5 @@
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/domain/entities/user_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
@@ -16,21 +17,33 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<UserEntity> login(String username, String password) async {
-    final user = await _dataSource.login(username, password);
-    await sharedPreferences.saveToken(user.token ?? '');
-    return user;
+    try {
+      final user = await _dataSource.login(username, password);
+      await sharedPreferences.saveToken(user.token ?? '');
+      return user;
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 
   @override
   Future<UserEntity> register(String username, String password) async {
-    final user = await _dataSource.register(username, password);
-    await sharedPreferences.saveToken(user.token ?? '');
-    return user;
+    try {
+      final user = await _dataSource.register(username, password);
+      await sharedPreferences.saveToken(user.token ?? '');
+      return user;
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 
   @override
   Future<void> logout() async {
-    await sharedPreferences.clearToken();
+    try {
+      await sharedPreferences.clearToken();
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 
   @override
@@ -41,16 +54,28 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<List<MovieEntity>> searchMovies(String query) async {
-    return await _dataSource.searchMovies(query);
+    try {
+      return await _dataSource.searchMovies(query);
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 
   @override
   Future<void> toggleFavoriteMovie(MovieEntity movie) async {
-    await _dataSource.toggleFavoriteMovie(movie);
+    try {
+      await _dataSource.toggleFavoriteMovie(movie);
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 
   @override
   Future<List<MovieEntity>> getFavoriteMovies() async {
-    return await _dataSource.getFavoriteMovies();
+    try {
+      return await _dataSource.getFavoriteMovies();
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 }

@@ -1,5 +1,0 @@
-Analyzing SistemaRecomendacion...                               
-
-  error • The argument type 'void Function()' can't be assigned to the parameter type 'RefreshCallback'.  • lib/features/recommendations/recommendations_page.dart:111:30 • argument_type_not_assignable
-  error • The argument type 'void Function()' can't be assigned to the parameter type 'RefreshCallback'.  • lib/features/recommendations/recommendations_page.dart:124:28 • argument_type_not_assignable
-
