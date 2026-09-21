@@ -96,8 +96,8 @@ func main() {
 		c.JSON(http.StatusOK, response)
 	})
 
-	// Detalle de película por ID (público)
-	r.GET("/movies/:id", func(c *gin.Context) {
+	// Detalle de película por ID (público, opcional auth para favorite)
+	r.GET("/movies/:id", optionalAuth, func(c *gin.Context) {
 		id, err := strconv.Atoi(c.Param("id"))
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "ID inválido"})
@@ -112,7 +112,31 @@ func main() {
 			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
 			return
 		}
-		c.JSON(http.StatusOK, movie)
+
+		userID, _ := c.Get("user_id")
+		favorite := false
+		if userID != nil {
+			userIDUint := userID.(uint)
+			favorite = handlers.CheckIfFavorite(userIDUint, id)
+		}
+
+		response := gin.H{
+			"id":            movie.ID,
+			"title":         movie.Title,
+			"original_title": movie.OriginalTitle,
+			"overview":      movie.Overview,
+			"release_date":  movie.ReleaseDate,
+			"runtime":       movie.Runtime,
+			"vote_average":  movie.VoteAverage,
+			"vote_count":    movie.VoteCount,
+			"popularity":    movie.Popularity,
+			"poster_path":   movie.PosterPath,
+			"backdrop_path": movie.BackdropPath,
+			"genres":        movie.Genres,
+			"favorite":      favorite,
+		}
+
+		c.JSON(http.StatusOK, response)
 	})
 
 	// Rutas protegidas - requieren token JWT

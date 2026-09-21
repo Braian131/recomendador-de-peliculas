@@ -6,7 +6,11 @@ GET http://localhost:8080/search?q=Inception
 Authorization: Bearer {{login.response.body.token}}
 
 ### Detallar una pelicula
-Get http://localhost:8080/movies/38
+Get http://localhost:8080/movies/680
+
+### Detallar una pelicula con sesion iniciada
+Get http://localhost:8080/movies/680
+Authorization: Bearer {{login.response.body.token}}
 
 ### Probar registro de usuario
 POST http://localhost:8080/users/register
