@@ -100,20 +100,30 @@ class _MovieDetailContent extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth >= 600;
-          final posterWidth = isWide ? constraints.maxWidth * 0.3 : constraints.maxWidth;
-          final detailsWidth = isWide ? constraints.maxWidth * 0.7 - 16 : constraints.maxWidth;
+          final isVeryWide = constraints.maxWidth >= 1000;
+          final posterWidth = isWide ? (constraints.maxWidth * 0.3).clamp(0.0, 350.0) : constraints.maxWidth;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Poster + Details row (or column on narrow)
               if (isWide)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     _PosterImage(movie: movie, width: posterWidth, movieId: movieId),
                     const SizedBox(width: 16),
-                    SizedBox(width: detailsWidth, child: _DetailsColumn(movie: movie)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _DetailsColumn(movie: movie),
+                          if (isVeryWide) ...[
+                            const SizedBox(height: 24),
+                            _OverviewSection(movie: movie),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 )
               else
@@ -126,10 +136,10 @@ class _MovieDetailContent extends StatelessWidget {
                   ],
                 ),
 
-              const SizedBox(height: 24),
-
-              // Overview section
-              _OverviewSection(movie: movie),
+              if (!isVeryWide) ...[
+                const SizedBox(height: 24),
+                _OverviewSection(movie: movie),
+              ],
             ],
           );
         },
