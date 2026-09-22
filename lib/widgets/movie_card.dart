@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:movie_app/core/utils/image_utils.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:shimmer/shimmer.dart';
@@ -31,7 +32,7 @@ class MovieCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {},
+        onTap: () => context.push('/movie/${movie.id}'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -7,6 +7,7 @@ import 'package:movie_app/features/auth/register_page.dart';
 import 'package:movie_app/features/favorites/favorites_page.dart';
 import 'package:movie_app/features/home/home_page.dart';
 import 'package:movie_app/features/home/main_shell.dart';
+import 'package:movie_app/features/movie_detail/movie_detail_page.dart';
 import 'package:movie_app/features/profile/profile_page.dart';
 import 'package:movie_app/features/recommendations/recommendations_page.dart';
 
@@ -34,6 +35,14 @@ final GoRouter router = GoRouter(
       path: '/auth/register',
       name: 'register',
       builder: (context, state) => const RegisterPage(),
+    ),
+    GoRoute(
+      path: '/movie/:id',
+      name: 'movieDetail',
+      builder: (context, state) {
+        final movieId = int.parse(state.pathParameters['id']!);
+        return MovieDetailPage(movieId: movieId);
+      },
     ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),
