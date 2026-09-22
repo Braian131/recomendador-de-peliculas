@@ -1,5 +1,7 @@
 Analyzing SistemaRecomendacion...                               
 
-warning • The declaration '_DetailRow' isn't referenced. Try removing the declaration of '_DetailRow' • lib/features/movie_detail/movie_detail_page.dart:338:7 • unused_element
-warning • A value for optional parameter 'valueStyle' isn't ever given. Try removing the unused parameter • lib/features/movie_detail/movie_detail_page.dart:346:10 • unused_element_parameter
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:42:40 • undefined_identifier
+  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:43:40 • undefined_identifier
+  error • Undefined name 'homeProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:199:40 • undefined_identifier
+  error • Undefined name 'favoritesProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:200:40 • undefined_identifier
 

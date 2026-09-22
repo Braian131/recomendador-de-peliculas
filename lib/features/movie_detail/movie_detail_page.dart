@@ -5,6 +5,8 @@ import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/core/utils/image_utils.dart';
 import 'package:movie_app/domain/entities/movie_detail_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
+import 'package:movie_app/features/favorites/favorites_provider.dart';
+import 'package:movie_app/features/home/home_provider.dart';
 
 class MovieDetailPage extends ConsumerWidget {
   final int movieId;
@@ -39,6 +41,8 @@ class MovieDetailPage extends ConsumerWidget {
                       try {
                         await toggleFavoriteUsecase(movie.id, movie.favorite);
                         ref.invalidate(_movieDetailProvider(movieId));
+                        ref.invalidate(homeProvider);
+                        ref.invalidate(favoritesProvider);
                       } catch (e) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -149,55 +153,65 @@ class _PosterImage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hasPoster = movie.posterPath != null && movie.posterPath!.isNotEmpty;
     final posterUrl = ImageUtils.getPosterUrl(movie.posterPath);
+    final authState = ref.watch(authProvider);
+    final loggedIn = authState.isAuthenticated;
     final toggleFavoriteUsecase = ref.watch(toggleFavoriteUsecaseProvider);
 
     return SizedBox(
       width: width,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxHeight: 280, maxWidth: 187),
-        child: AspectRatio(
-          aspectRatio: 2 / 3,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                hasPoster
-                    ? Image.network(
-                        posterUrl,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _PlaceholderPoster(),
-                      )
-                    : _PlaceholderPoster(),
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Material(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(20),
-                    child: IconButton(
-                      icon: Icon(
-                        movie.favorite ? Icons.favorite : Icons.favorite_border,
-                        color: movie.favorite ? Colors.red : Colors.white,
-                        size: 20,
-                      ),
-                      onPressed: () async {
-                        try {
-                          await toggleFavoriteUsecase(movieId, movie.favorite);
-                          ref.invalidate(_movieDetailProvider(movieId));
-                        } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error: $e')),
-                            );
-                          }
-                        }
-                      },
+      child: AspectRatio(
+        aspectRatio: 2 / 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              hasPoster
+                  ? Image.network(
+                      posterUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _PlaceholderPoster(),
+                    )
+                  : _PlaceholderPoster(),
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Material(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(20),
+                  child: IconButton(
+                    icon: Icon(
+                      movie.favorite ? Icons.favorite : Icons.favorite_border,
+                      color: movie.favorite ? Colors.red : Colors.white,
+                      size: 20,
                     ),
+                    onPressed: () async {
+                      if (!loggedIn) {
+                        if (context.mounted) {
+                          context.push('/auth/login', extra: {
+                            'returnTo': 'movieDetail',
+                            'movieId': movieId,
+                          });
+                        }
+                        return;
+                      }
+                      try {
+                        await toggleFavoriteUsecase(movieId, movie.favorite);
+                        ref.invalidate(_movieDetailProvider(movieId));
+                        ref.invalidate(homeProvider);
+                        ref.invalidate(favoritesProvider);
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Error: $e')),
+                          );
+                        }
+                      }
+                    },
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

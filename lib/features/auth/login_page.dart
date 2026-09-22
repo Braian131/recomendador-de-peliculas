@@ -38,7 +38,24 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       if (mounted) {
         final user = ref.read(authProvider).user;
         SnackbarService.showSuccess('Bienvenido, ${user?.username}');
-        context.go('/home');
+        
+        final extra = GoRouterState.of(context).extra as Map<String, dynamic>?;
+        final returnTo = extra?['returnTo'] as String?;
+        final movieId = extra?['movieId'] as int?;
+        final targetTab = extra?['targetTab'] as int?;
+        
+        if (returnTo == 'movieDetail' && movieId != null) {
+          context.go('/movie/$movieId');
+        } else if (targetTab != null) {
+          const routes = ['/home', '/favorites', '/recommendations', '/profile'];
+          if (targetTab >= 0 && targetTab < routes.length) {
+            context.go(routes[targetTab]);
+          } else {
+            context.go('/home');
+          }
+        } else {
+          context.go('/home');
+        }
       }
     } catch (e) {
       if (mounted) {
