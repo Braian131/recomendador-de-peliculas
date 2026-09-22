@@ -56,7 +56,7 @@ class MovieDetailPage extends ConsumerWidget {
         ],
       ),
       body: detailAsync.when(
-        data: (movie) => _MovieDetailContent(movie: movie),
+        data: (movie) => _MovieDetailContent(movie: movie, movieId: movieId),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(
           child: Column(
@@ -85,274 +85,280 @@ final _movieDetailProvider = FutureProvider.family<MovieDetailEntity, int>((ref,
 
 class _MovieDetailContent extends StatelessWidget {
   final MovieDetailEntity movie;
+  final int movieId;
 
-  const _MovieDetailContent({required this.movie});
+  const _MovieDetailContent({required this.movie, required this.movieId});
 
   @override
   Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 600;
+          final posterWidth = isWide ? constraints.maxWidth * 0.3 : constraints.maxWidth;
+          final detailsWidth = isWide ? constraints.maxWidth * 0.7 - 16 : constraints.maxWidth;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Poster + Details row (or column on narrow)
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _PosterImage(movie: movie, width: posterWidth, movieId: movieId),
+                    const SizedBox(width: 16),
+                    SizedBox(width: detailsWidth, child: _DetailsColumn(movie: movie)),
+                  ],
+                )
+              else
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _PosterImage(movie: movie, width: posterWidth, movieId: movieId),
+                    const SizedBox(height: 16),
+                    _DetailsColumn(movie: movie),
+                  ],
+                ),
+
+              const SizedBox(height: 24),
+
+              // Overview section
+              _OverviewSection(movie: movie),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PosterImage extends ConsumerWidget {
+  final MovieDetailEntity movie;
+  final double width;
+  final int movieId;
+
+  const _PosterImage({
+    required this.movie,
+    required this.width,
+    required this.movieId,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final hasPoster = movie.posterPath != null && movie.posterPath!.isNotEmpty;
     final posterUrl = ImageUtils.getPosterUrl(movie.posterPath);
+    final toggleFavoriteUsecase = ref.watch(toggleFavoriteUsecaseProvider);
 
-    return DefaultTabController(
-      length: 3,
-      child: NestedScrollView(
-        headerSliverBuilder: (context, innerBoxIsScrolled) => [
-          SliverAppBar(
-            expandedHeight: 300,
-            pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  hasPoster
-                      ? Image.network(
-                          posterUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            color: Colors.grey[200],
-                            child: const Center(
-                              child: Icon(Icons.movie, size: 64, color: Colors.grey),
-                            ),
-                          ),
-                        )
-                      : Container(
-                          color: Colors.grey[200],
-                          child: const Center(
-                            child: Icon(Icons.movie, size: 64, color: Colors.grey),
-                          ),
-                        ),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Colors.black.withValues(alpha: 0.7)],
+    return SizedBox(
+      width: width,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 280, maxWidth: 187),
+        child: AspectRatio(
+          aspectRatio: 2 / 3,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                hasPoster
+                    ? Image.network(
+                        posterUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _PlaceholderPoster(),
+                      )
+                    : _PlaceholderPoster(),
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.black54,
+                    borderRadius: BorderRadius.circular(20),
+                    child: IconButton(
+                      icon: Icon(
+                        movie.favorite ? Icons.favorite : Icons.favorite_border,
+                        color: movie.favorite ? Colors.red : Colors.white,
+                        size: 20,
                       ),
+                      onPressed: () async {
+                        try {
+                          await toggleFavoriteUsecase(movieId, movie.favorite);
+                          ref.invalidate(_movieDetailProvider(movieId));
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error: $e')),
+                            );
+                          }
+                        }
+                      },
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            movie.title,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          if (movie.originalTitle != movie.title)
-                            Text(
-                              movie.originalTitle,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                color: Colors.white70,
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              if (movie.releaseDate.isNotEmpty) ...[
-                                const Icon(Icons.calendar_today, size: 16, color: Colors.white70),
-                                const SizedBox(width: 4),
-                                Text(
-                                  movie.releaseDate,
-                                  style: const TextStyle(color: Colors.white70),
-                                ),
-                              ],
-                              const SizedBox(width: 16),
-                              if (movie.runtime > 0) ...[
-                                const Icon(Icons.access_time, size: 16, color: Colors.white70),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${movie.runtime} min',
-                                  style: const TextStyle(color: Colors.white70),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            bottom: const TabBar(
-              tabs: [
-                Tab(text: 'Resumen'),
-                Tab(text: 'Detalles'),
-                Tab(text: 'Géneros'),
+                ),
               ],
-              labelColor: Colors.blue,
-              unselectedLabelColor: Colors.grey,
-              indicatorColor: Colors.blue,
             ),
           ),
-        ],
-        body: TabBarView(
-          children: [
-            _OverviewTab(movie: movie),
-            _DetailsTab(movie: movie),
-            _GenresTab(movie: movie),
-          ],
         ),
       ),
     );
   }
 }
 
-class _OverviewTab extends StatelessWidget {
+class _PlaceholderPoster extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.grey[200],
+      child: const Center(
+        child: Icon(Icons.movie, size: 64, color: Colors.grey),
+      ),
+    );
+  }
+}
+
+class _DetailsColumn extends StatelessWidget {
   final MovieDetailEntity movie;
 
-  const _OverviewTab({required this.movie});
+  const _DetailsColumn({required this.movie});
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Sinopsis',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          movie.title,
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (movie.originalTitle != movie.title) ...[
+          const SizedBox(height: 4),
+          Text(
+            movie.originalTitle,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Colors.grey[600],
+              fontStyle: FontStyle.italic,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+        const SizedBox(height: 12),
+        _MetadataRow(movie: movie),
+        if (movie.genres.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Text(
-            movie.overview.isNotEmpty ? movie.overview : 'No hay sinopsis disponible.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              height: 1.5,
-            ),
-          ),
+          _GenresChips(movie: movie),
         ],
-      ),
+        
+      ],
     );
   }
 }
 
-class _DetailsTab extends StatelessWidget {
+class _MetadataRow extends StatelessWidget {
   final MovieDetailEntity movie;
 
-  const _DetailsTab({required this.movie});
+  const _MetadataRow({required this.movie});
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _DetailRow(label: 'Título original', value: movie.originalTitle),
-          _DetailRow(label: 'Fecha de estreno', value: movie.releaseDate),
-          _DetailRow(label: 'Duración', value: movie.runtime > 0 ? '${movie.runtime} min' : 'N/A'),
-          _DetailRow(
-            label: 'Favorito',
-            value: movie.favorite ? 'Sí' : 'No',
-            valueStyle: TextStyle(
-              color: movie.favorite ? Colors.red : Colors.grey,
-              fontWeight: movie.favorite ? FontWeight.bold : FontWeight.normal,
-            ),
-          ),
-          _DetailRow(label: 'ID', value: movie.id.toString()),
-        ],
-      ),
-    );
-  }
-}
+    final items = <Widget>[];
 
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-  final TextStyle? valueStyle;
-
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.valueStyle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 140,
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Colors.grey[600],
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: valueStyle ?? Theme.of(context).textTheme.bodyLarge,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GenresTab extends StatelessWidget {
-  final MovieDetailEntity movie;
-
-  const _GenresTab({required this.movie});
-
-  @override
-  Widget build(BuildContext context) {
-    if (movie.genres.isEmpty) {
-      return const Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.category_outlined, size: 64, color: Colors.grey),
-            SizedBox(height: 16),
-            Text('No hay géneros disponibles', style: TextStyle(color: Colors.grey)),
-          ],
+    if (movie.releaseDate.isNotEmpty) {
+      items.add(
+        _MetadataItem(
+          icon: Icons.calendar_today,
+          text: movie.releaseDate,
         ),
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Géneros',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+    if (movie.runtime > 0) {
+      if (items.isNotEmpty) items.add(const SizedBox(width: 16));
+      items.add(
+        _MetadataItem(
+          icon: Icons.access_time,
+          text: '${movie.runtime} min',
+        ),
+      );
+    }
+
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Row(
+      children: items,
+    );
+  }
+}
+
+class _MetadataItem extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _MetadataItem({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: Colors.grey[600]),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(color: Colors.grey[600])),
+      ],
+    );
+  }
+}
+
+class _GenresChips extends StatelessWidget {
+  final MovieDetailEntity movie;
+
+  const _GenresChips({required this.movie});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: movie.genres.map((genre) => Chip(
+        label: Text(genre.name),
+        backgroundColor: Colors.blue[50],
+        labelStyle: const TextStyle(color: Colors.blue),
+        side: BorderSide(color: Colors.blue[200]!),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      )).toList(),
+    );
+  }
+}
+
+class _OverviewSection extends StatelessWidget {
+  final MovieDetailEntity movie;
+
+  const _OverviewSection({required this.movie});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Sinopsis',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.bold,
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: movie.genres.map((genre) => Chip(
-              label: Text(genre.name),
-              backgroundColor: Colors.blue[50],
-              labelStyle: const TextStyle(color: Colors.blue),
-              side: BorderSide(color: Colors.blue[200]!),
-            )).toList(),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          movie.overview.isNotEmpty ? movie.overview : 'No hay sinopsis disponible.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+            height: 1.5,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

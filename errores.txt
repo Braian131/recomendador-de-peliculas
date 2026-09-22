@@ -1,4 +1,5 @@
 Analyzing SistemaRecomendacion...                               
 
-warning • The operand can't be 'null', so the condition is always 'true'. Remove the condition • lib/features/movie_detail/movie_detail_page.dart:96:29 • unnecessary_null_comparison
+warning • The declaration '_DetailRow' isn't referenced. Try removing the declaration of '_DetailRow' • lib/features/movie_detail/movie_detail_page.dart:338:7 • unused_element
+warning • A value for optional parameter 'valueStyle' isn't ever given. Try removing the unused parameter • lib/features/movie_detail/movie_detail_page.dart:346:10 • unused_element_parameter
 
