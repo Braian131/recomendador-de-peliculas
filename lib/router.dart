@@ -75,12 +75,10 @@ final GoRouter router = GoRouter(
     final authState = container.read(authProvider);
     final loggedIn = authState.isAuthenticated;
     final location = state.matchedLocation;
-    final isAuthRoute = location.startsWith('/auth');
     final isProtected = ['/favorites', '/recommendations', '/profile']
         .any((p) => location.startsWith(p));
 
     if (!loggedIn && isProtected) return '/auth/login';
-    if (loggedIn && isAuthRoute) return '/home';
     return null;
   },
   refreshListenable: _authChangeNotifier,

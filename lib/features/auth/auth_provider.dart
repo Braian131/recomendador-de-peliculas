@@ -11,7 +11,7 @@ final authProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
     loginUsecase: ref.watch(loginUsecaseProvider),
     registerUsecase: ref.watch(registerUsecaseProvider),
     sharedPreferences: sharedPreferences,
-  )..autoLogin();
+  );
 });
 
 class AuthStateNotifier extends StateNotifier<AuthState> {
@@ -27,17 +27,6 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
         _registerUsecase = registerUsecase,
         _sharedPreferences = sharedPreferences,
         super(const AuthState.unauthenticated());
-
-  Future<void> autoLogin() async {
-    final token = _sharedPreferences.getToken();
-    if (token.isNotEmpty) {
-      // Reconstruct user from stored token (simplified - in real app you'd call /me endpoint)
-      state = AuthState.authenticated(UserEntity(
-        username: 'user',
-        token: token,
-      ));
-    }
-  }
 
   Future<void> login(String username, String password) async {
     state = const AuthState.loading();

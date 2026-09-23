@@ -18,7 +18,7 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Listen to auth changes to notify router
     ref.watch(authRouterNotifierProvider);
-    
+
     return MaterialApp.router(
       title: 'Sistema de Recomendaciones',
       routerConfig: router,
