@@ -18,44 +18,20 @@ class MovieDetailPage extends ConsumerWidget {
     final authState = ref.watch(authProvider);
     final loggedIn = authState.isAuthenticated;
     final detailAsync = ref.watch(_movieDetailProvider(movieId));
-    final toggleFavoriteUsecase = ref.watch(toggleFavoriteUsecaseProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalle de Película'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.pop(),
+          onPressed: () => context.go('/home'),
         ),
         actions: [
           if (loggedIn)
-            Consumer(
-              builder: (context, ref, child) {
-                return detailAsync.when(
-                  data: (movie) => IconButton(
-                    icon: Icon(
-                      movie.favorite ? Icons.favorite : Icons.favorite_border,
-                      color: movie.favorite ? Colors.red : null,
-                    ),
-                    onPressed: () async {
-                      try {
-                        await toggleFavoriteUsecase(movie.id, movie.favorite);
-                        ref.invalidate(_movieDetailProvider(movieId));
-                        ref.invalidate(homeProvider);
-                        ref.invalidate(favoritesProvider);
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Error: $e')),
-                          );
-                        }
-                      }
-                    },
-                  ),
-                  loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
-                );
-              },
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: () => ref.read(authProvider.notifier).logout(),
+              tooltip: 'Cerrar sesión',
             ),
         ],
       ),
