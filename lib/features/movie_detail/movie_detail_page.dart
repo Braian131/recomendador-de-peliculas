@@ -22,10 +22,6 @@ class MovieDetailPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detalle de Película'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/home'),
-        ),
         actions: [
           if (loggedIn)
             IconButton(

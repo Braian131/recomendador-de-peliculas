@@ -36,14 +36,6 @@ final GoRouter router = GoRouter(
       name: 'register',
       builder: (context, state) => const RegisterPage(),
     ),
-    GoRoute(
-      path: '/movie/:id',
-      name: 'movieDetail',
-      builder: (context, state) {
-        final movieId = int.parse(state.pathParameters['id']!);
-        return MovieDetailPage(movieId: movieId);
-      },
-    ),
     ShellRoute(
       builder: (context, state, child) => MainShell(child: child),
       routes: [
@@ -66,6 +58,14 @@ final GoRouter router = GoRouter(
           path: '/profile',
           name: 'profile',
           builder: (context, state) => const ProfilePage(),
+        ),
+        GoRoute(
+          path: '/movie/:id',
+          name: 'movieDetail',
+          builder: (context, state) {
+            final movieId = int.parse(state.pathParameters['id']!);
+            return MovieDetailPage(movieId: movieId);
+          },
         ),
       ],
     ),

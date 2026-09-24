@@ -45,7 +45,7 @@ Future<void> _login() async {
         final targetTab = extra?['targetTab'] as int?;
 
         if (returnTo == 'movieDetail' && movieId != null) {
-          context.go('/movie/$movieId');
+          context.goNamed('movieDetail', pathParameters: {'id': movieId.toString()});
         } else if (targetTab != null) {
           const routes = ['/home', '/favorites', '/recommendations', '/profile'];
           if (targetTab >= 0 && targetTab < routes.length) {
