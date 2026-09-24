@@ -6,6 +6,7 @@ import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/favorites/favorites_provider.dart';
 import 'package:movie_app/features/home/home_provider.dart';
+import 'package:movie_app/features/movie_detail/movie_detail_providers.dart';
 import 'package:movie_app/widgets/movie_grid.dart';
 
 class HomePage extends ConsumerStatefulWidget {
@@ -41,6 +42,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
     final favorites = ref.read(favoritesProvider).value ?? [];
     ref.read(homeProvider.notifier).toggleFavorite(movie, favorites);
+    ref.invalidate(movieDetailProvider(movie.id));
   }
 
   @override

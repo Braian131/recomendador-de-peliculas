@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/favorites/favorites_provider.dart';
+import 'package:movie_app/features/movie_detail/movie_detail_providers.dart';
 import 'package:movie_app/widgets/movie_grid.dart';
 
 class FavoritesPage extends ConsumerStatefulWidget {
@@ -44,6 +45,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
   void _onFavoriteTap(MovieEntity movie) {
     setState(() => _togglingIds.add(movie.id));
     ref.read(favoritesProvider.notifier).toggleFavorite(movie);
+    ref.invalidate(movieDetailProvider(movie.id));
     setState(() => _togglingIds.remove(movie.id));
   }
 

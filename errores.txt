@@ -1,4 +1,6 @@
 Analyzing SistemaRecomendacion...                               
 
-warning • The value of the local variable 'detailsWidth' isn't used. Try removing the variable or using it • lib/features/movie_detail/movie_detail_page.dart:105:17 • unused_local_variable
+warning • Unnecessary cast. Try removing the cast • lib/features/movie_detail/movie_detail_page.dart:20:25 • unnecessary_cast
+  error • Undefined name 'toggleFavoriteUsecaseProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:135:45 • undefined_identifier
+warning • Unused import: 'package:movie_app/domain/usecases/get_movie_detail_usecase.dart'. Try removing the import directive • lib/features/movie_detail/movie_detail_providers.dart:4:8 • unused_import
 

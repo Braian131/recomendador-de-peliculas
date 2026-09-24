@@ -7,6 +7,7 @@ import 'package:movie_app/domain/entities/movie_detail_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/favorites/favorites_provider.dart';
 import 'package:movie_app/features/home/home_provider.dart';
+import 'package:movie_app/features/movie_detail/movie_detail_providers.dart';
 
 class MovieDetailPage extends ConsumerWidget {
   final int movieId;
@@ -17,7 +18,7 @@ class MovieDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final loggedIn = authState.isAuthenticated;
-    final detailAsync = ref.watch(_movieDetailProvider(movieId));
+    final detailAsync = ref.watch(movieDetailProvider(movieId));
 
     return Scaffold(
       appBar: AppBar(
@@ -43,7 +44,7 @@ class MovieDetailPage extends ConsumerWidget {
               Text('Error: $error', textAlign: TextAlign.center),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => ref.invalidate(_movieDetailProvider(movieId)),
+                onPressed: () => ref.invalidate(movieDetailProvider(movieId)),
                 child: const Text('Reintentar'),
               ),
             ],
@@ -53,11 +54,6 @@ class MovieDetailPage extends ConsumerWidget {
     );
   }
 }
-
-final _movieDetailProvider = FutureProvider.family<MovieDetailEntity, int>((ref, movieId) {
-  final usecase = ref.watch(getMovieDetailUsecaseProvider);
-  return usecase(movieId);
-});
 
 class _MovieDetailContent extends StatelessWidget {
   final MovieDetailEntity movie;
@@ -179,7 +175,7 @@ class _PosterImage extends ConsumerWidget {
                       }
                       try {
                         await toggleFavoriteUsecase(movieId, movie.favorite);
-                        ref.invalidate(_movieDetailProvider(movieId));
+                        ref.invalidate(movieDetailProvider(movieId));
                         ref.invalidate(homeProvider);
                         ref.invalidate(favoritesProvider);
                       } catch (e) {
