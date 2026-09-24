@@ -3,12 +3,17 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"os"
 	"strings"
 	"time"
+
+	"microservicio-peliculas/internal/config"
 )
+
+var ErrMissingAPIKey = errors.New("GROQ_API_KEY no configurada")
 
 type GroqService struct {
 	apiKey string
@@ -26,33 +31,30 @@ func NewGroqService() *GroqService {
 	}
 }
 
-func (s *GroqService) GenerateRecommendation(movies []string, customPrompt string) (string, error) {
+func (s *GroqService) GenerateRecommendation(favorites []string, customPrompt string) (string, error) {
 	if s.apiKey == "" {
-		return "", nil
+		return "", ErrMissingAPIKey
 	}
-	ctx := context.Background()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
 
 	prompt := customPrompt
 	if prompt == "" {
-		prompt = "Genera una recomendación de películas basada en estas favoritas del usuario:\n"
-		for _, m := range movies {
-			prompt += "- " + m + "\n"
-		}
-		prompt += "\nNo recomiendes ninguna película que ya esté en la lista de excluidas/recomendadas previamente. "
-		prompt += "Devuelve únicamente un JSON con la formato: {\"movies\": [\"Title1\", \"Title2\"]}. No incluyas explicaciones ni razones."
+		prompt = BuildRecommendationPrompt(favorites, make(map[string]bool))
 	}
 
 	body := map[string]interface{}{
-		"model": "openai/gpt-oss-20b",
+		"model": config.Cfg.GroqModel,
 		"messages": []map[string]string{
 			{"role": "user", "content": prompt},
 		},
-		"temperature": 0.7,
+		"temperature": config.Cfg.GroqTemperature,
 	}
 	bodyBytes, _ := json.Marshal(body)
 
 	url := "https://api.groq.com/openai/v1/chat/completions"
-	req, err := http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(string(bodyBytes)))
 	if err != nil {
 		log.Printf("error creando request groq: %v", err)
 		return "", err
@@ -62,14 +64,11 @@ func (s *GroqService) GenerateRecommendation(movies []string, customPrompt strin
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		select {
-		case <-ctx.Done():
-			log.Printf("groq request timed out or context cancelled: %v", ctx.Err())
-			return "", ctx.Err()
-		default:
-			log.Printf("error calling groq: %v", err)
-			return "", err
+		if errors.Is(err, context.DeadlineExceeded) {
+			return "", ErrMissingAPIKey
 		}
+		log.Printf("error calling groq: %v", err)
+		return "", err
 	}
 	defer resp.Body.Close()
 
@@ -81,14 +80,8 @@ func (s *GroqService) GenerateRecommendation(movies []string, customPrompt strin
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
-		select {
-		case <-ctx.Done():
-			log.Printf("groq response decode timed out or context cancelled: %v", ctx.Err())
-			return "", ctx.Err()
-		default:
-			log.Printf("error decodificando respuesta groq: %v", err)
-			return "", err
-		}
+		log.Printf("error decodificando respuesta groq: %v", err)
+		return "", err
 	}
 
 	if len(groqResp.Choices) > 0 {
@@ -100,23 +93,25 @@ func (s *GroqService) GenerateRecommendation(movies []string, customPrompt strin
 
 func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 	if s.apiKey == "" {
-		return `{"movies":[]}`, nil
+		return "", ErrMissingAPIKey
 	}
-	ctx := context.Background()
 
-	prompt := "Recomienda 3 películas populares, clásicas o aclamadas por la crítica que existan seguro en TMDB. Devuelve únicamente un JSON con el formato: {\"movies\": [\"Titulo1\", \"Titulo2\", \"Titulo3\"]}. No incluyas explicaciones ni texto adicional."
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	prompt := BuildGeneralRecommendationPrompt()
 
 	body := map[string]interface{}{
-		"model": "openai/gpt-oss-20b",
+		"model": config.Cfg.GroqModel,
 		"messages": []map[string]string{
 			{"role": "user", "content": prompt},
 		},
-		"temperature": 0.7,
+		"temperature": config.Cfg.GroqTemperature,
 	}
 	bodyBytes, _ := json.Marshal(body)
 
 	url := "https://api.groq.com/openai/v1/chat/completions"
-	req, err := http.NewRequest("POST", url, strings.NewReader(string(bodyBytes)))
+	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(string(bodyBytes)))
 	if err != nil {
 		log.Printf("error creando request groq: %v", err)
 		return "", err
@@ -126,14 +121,11 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		select {
-		case <-ctx.Done():
-			log.Printf("groq request timed out or context cancelled: %v", ctx.Err())
-			return "", ctx.Err()
-		default:
-			log.Printf("error calling groq: %v", err)
-			return "", err
+		if errors.Is(err, context.DeadlineExceeded) {
+			return "", ErrMissingAPIKey
 		}
+		log.Printf("error calling groq: %v", err)
+		return "", err
 	}
 	defer resp.Body.Close()
 
@@ -145,14 +137,8 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
-		select {
-		case <-ctx.Done():
-			log.Printf("groq response decode timed out or context cancelled: %v", ctx.Err())
-			return "", ctx.Err()
-		default:
-			log.Printf("error decodificando respuesta groq: %v", err)
-			return "", err
-		}
+		log.Printf("error decodificando respuesta groq: %v", err)
+		return "", err
 	}
 
 	if len(groqResp.Choices) > 0 {

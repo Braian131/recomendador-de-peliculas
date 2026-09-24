@@ -6,8 +6,26 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	"os"
+
+	"microservicio-peliculas/internal/config"
 )
+
+func extractUserID(claims jwt.MapClaims) (uint, bool) {
+	v, ok := claims["user_id"]
+	if !ok {
+		return 0, false
+	}
+	switch val := v.(type) {
+	case float64:
+		return uint(val), true
+	case int:
+		return uint(val), true
+	case int64:
+		return uint(val), true
+	default:
+		return 0, false
+	}
+}
 
 func AuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -28,7 +46,7 @@ func AuthMiddleware() gin.HandlerFunc {
 		tokenString := parts[1]
 		claims := jwt.MapClaims{}
 		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-			return []byte(os.Getenv("JWT_SECRET")), nil
+			return []byte(config.Cfg.JWTSecret), nil
 		})
 
 		if err != nil || !token.Valid {
@@ -37,7 +55,13 @@ func AuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		c.Set("user_id", uint(claims["user_id"].(float64)))
+		userID, ok := extractUserID(claims)
+		if !ok {
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "token inválido: user_id ausente o inválido"})
+			c.Abort()
+			return
+		}
+		c.Set("user_id", userID)
 		c.Next()
 	}
 }
@@ -59,11 +83,13 @@ func OptionalAuthMiddleware() gin.HandlerFunc {
 		tokenString := parts[1]
 		claims := jwt.MapClaims{}
 		token, err := jwt.ParseWithClaims(tokenString, claims, func(token *jwt.Token) (interface{}, error) {
-			return []byte(os.Getenv("JWT_SECRET")), nil
+			return []byte(config.Cfg.JWTSecret), nil
 		})
 
 		if err == nil && token.Valid {
-			c.Set("user_id", uint(claims["user_id"].(float64)))
+			if userID, ok := extractUserID(claims); ok {
+				c.Set("user_id", userID)
+			}
 		}
 		c.Next()
 	}

@@ -3,9 +3,12 @@ package config
 import (
 	"microservicio-peliculas/internal/models"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"gorm.io/driver/postgres"
+	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 
 	"log"
@@ -13,13 +16,52 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+type AppConfig struct {
+	DatabaseURL         string
+	RedisHost           string
+	RedisPort           string
+	JWTSecret           string
+	TMDBAPIKey          string
+	GROQAPIKey          string
+	GroqModel           string
+	GroqTemperature     float64
+	TMDBLanguage        string
+	WorkerMaxRetries    int
+	WorkerRetryBackoff  time.Duration
+	CorsAllowedOrigins  []string
+	GinTrustedProxies   string
+}
+
 var DB *gorm.DB
 var Rdb *redis.Client
+var Cfg *AppConfig
 
 func Init() {
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		dbURL = "postgres://user:password@localhost:5432/movies?sslmode=disable"
+	Cfg = &AppConfig{
+		DatabaseURL:        getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
+		RedisHost:          getEnv("REDIS_HOST", "localhost"),
+		RedisPort:          getEnv("REDIS_PORT", "6379"),
+		JWTSecret:          getEnv("JWT_SECRET", "default-secret-change-in-production"),
+		TMDBAPIKey:         os.Getenv("TMDB_API_KEY"),
+		GROQAPIKey:         os.Getenv("GROQ_API_KEY"),
+		GroqModel:          getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
+		GroqTemperature:    getEnvFloat("GROQ_TEMPERATURE", 0.7),
+		TMDBLanguage:       getEnv("TMDB_LANGUAGE", "es-ES"),
+		WorkerMaxRetries:   getEnvInt("WORKER_MAX_RETRIES", 3),
+		WorkerRetryBackoff: getEnvDuration("WORKER_RETRY_BACKOFF", 2*time.Second),
+		CorsAllowedOrigins: parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
+		GinTrustedProxies:  os.Getenv("GIN_TRUSTED_PROXIES"),
+	}
+
+	dbURL := Cfg.DatabaseURL
+
+	var dialector gorm.Dialector
+	if strings.HasPrefix(dbURL, "postgres://") || strings.HasPrefix(dbURL, "postgresql://") {
+		dialector = postgres.Open(dbURL)
+	} else if strings.HasPrefix(dbURL, "file:") || strings.HasPrefix(dbURL, "sqlite:") {
+		dialector = sqlite.Open(dbURL)
+	} else {
+		dialector = postgres.Open(dbURL)
 	}
 
 	var err error
@@ -27,12 +69,12 @@ func Init() {
 	retryDelay := 3 * time.Second
 
 	for attempt := 1; attempt <= maxRetries; attempt++ {
-		DB, err = gorm.Open(postgres.Open(dbURL), &gorm.Config{})
+		DB, err = gorm.Open(dialector, &gorm.Config{})
 		if err == nil {
-			log.Printf("Conexión a PostgreSQL exitosa en intento %d", attempt)
+			log.Printf("Conexión a base de datos exitosa en intento %d", attempt)
 			break
 		}
-		log.Printf("Intento %d fallido al conectar a PostgreSQL: %v", attempt, err)
+		log.Printf("Intento %d fallido al conectar a base de datos: %v", attempt, err)
 		if attempt < maxRetries {
 			log.Printf("Esperando %s antes del siguiente intento...", retryDelay)
 			time.Sleep(retryDelay)
@@ -43,13 +85,64 @@ func Init() {
 		panic("fallo al conectar a la base de datos después de " + string(rune('0'+maxRetries)) + " intentos: " + err.Error())
 	}
 
-	// Solo migrar tablas de negocio
 	DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{})
 
-	redisAddr := os.Getenv("REDIS_HOST") + ":" + os.Getenv("REDIS_PORT")
+	redisAddr := Cfg.RedisHost + ":" + Cfg.RedisPort
 	Rdb = redis.NewClient(&redis.Options{
-		Addr: redisAddr,
+		Addr:         redisAddr,
+		DialTimeout:  2 * time.Second,
+		ReadTimeout:  2 * time.Second,
+		WriteTimeout: 2 * time.Second,
 	})
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
+}
+
+func getEnvInt(key string, defaultValue int) int {
+	if value := os.Getenv(key); value != "" {
+		if intVal, err := strconv.Atoi(value); err == nil {
+			return intVal
+		}
+	}
+	return defaultValue
+}
+
+func getEnvFloat(key string, defaultValue float64) float64 {
+	if value := os.Getenv(key); value != "" {
+		if floatVal, err := strconv.ParseFloat(value, 64); err == nil {
+			return floatVal
+		}
+	}
+	return defaultValue
+}
+
+func getEnvDuration(key string, defaultValue time.Duration) time.Duration {
+	if value := os.Getenv(key); value != "" {
+		if dur, err := time.ParseDuration(value); err == nil {
+			return dur
+		}
+	}
+	return defaultValue
+}
+
+func parseCSV(value string) []string {
+	if value == "" {
+		return []string{}
+	}
+	parts := strings.Split(value, ",")
+	result := make([]string, 0, len(parts))
+	for _, p := range parts {
+		trimmed := strings.TrimSpace(p)
+		if trimmed != "" {
+			result = append(result, trimmed)
+		}
+	}
+	return result
 }
 
 func GetDB() *gorm.DB {

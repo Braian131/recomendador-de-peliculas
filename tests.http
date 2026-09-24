@@ -1,5 +1,5 @@
 ### Buscar peliculas
-GET http://localhost:8080/search?q=El truco final
+GET http://localhost:8080/search?q=pulp+fiction
 
 ### Buscar peliculas con sesion iniciada
 GET http://localhost:8080/search?q=Inception
