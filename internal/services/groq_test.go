@@ -10,6 +10,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"microservicio-peliculas/internal/config"
 )
 
 func TestGenerateRecommendation_MissingAPIKey(t *testing.T) {
@@ -26,7 +28,15 @@ func TestGenerateRecommendation_MissingAPIKey(t *testing.T) {
 
 func TestGenerateRecommendation_Success(t *testing.T) {
 	os.Setenv("GROQ_API_KEY", "test-key")
-	defer os.Unsetenv("GROQ_API_KEY")
+	os.Setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+	os.Setenv("GROQ_TEMPERATURE", "0.7")
+	defer func() {
+		os.Unsetenv("GROQ_API_KEY")
+		os.Unsetenv("GROQ_MODEL")
+		os.Unsetenv("GROQ_TEMPERATURE")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/openai/v1/chat/completions", r.URL.Path)
@@ -53,7 +63,15 @@ func TestGenerateRecommendation_Success(t *testing.T) {
 
 func TestGenerateRecommendation_CustomPrompt(t *testing.T) {
 	os.Setenv("GROQ_API_KEY", "test-key")
-	defer os.Unsetenv("GROQ_API_KEY")
+	os.Setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+	os.Setenv("GROQ_TEMPERATURE", "0.7")
+	defer func() {
+		os.Unsetenv("GROQ_API_KEY")
+		os.Unsetenv("GROQ_MODEL")
+		os.Unsetenv("GROQ_TEMPERATURE")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -76,7 +94,15 @@ func TestGenerateRecommendation_CustomPrompt(t *testing.T) {
 
 func TestGenerateRecommendation_Timeout(t *testing.T) {
 	os.Setenv("GROQ_API_KEY", "test-key")
-	defer os.Unsetenv("GROQ_API_KEY")
+	os.Setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+	os.Setenv("GROQ_TEMPERATURE", "0.7")
+	defer func() {
+		os.Unsetenv("GROQ_API_KEY")
+		os.Unsetenv("GROQ_MODEL")
+		os.Unsetenv("GROQ_TEMPERATURE")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(100 * time.Millisecond)
@@ -104,7 +130,15 @@ func TestGenerateRecommendation_Timeout(t *testing.T) {
 
 func TestGenerateRecommendation_InvalidJSON(t *testing.T) {
 	os.Setenv("GROQ_API_KEY", "test-key")
-	defer os.Unsetenv("GROQ_API_KEY")
+	os.Setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+	os.Setenv("GROQ_TEMPERATURE", "0.7")
+	defer func() {
+		os.Unsetenv("GROQ_API_KEY")
+		os.Unsetenv("GROQ_MODEL")
+		os.Unsetenv("GROQ_TEMPERATURE")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -138,7 +172,15 @@ func TestGenerateGeneralRecommendation_MissingAPIKey(t *testing.T) {
 
 func TestGenerateGeneralRecommendation_Success(t *testing.T) {
 	os.Setenv("GROQ_API_KEY", "test-key")
-	defer os.Unsetenv("GROQ_API_KEY")
+	os.Setenv("GROQ_MODEL", "openai/gpt-oss-20b")
+	os.Setenv("GROQ_TEMPERATURE", "0.7")
+	defer func() {
+		os.Unsetenv("GROQ_API_KEY")
+		os.Unsetenv("GROQ_MODEL")
+		os.Unsetenv("GROQ_TEMPERATURE")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
