@@ -1,7 +1,6 @@
 package main
 
 import (
-	"log"
 	"net/http"
 	"os"
 	"strconv"
@@ -54,43 +53,34 @@ func main() {
 	})
 
 	// Rutas de búsqueda y detalles de películas (públicas, sin auth)
-	// Nota: el handler revisa si hay user_id en el contexto para mostrar favoritos
 	r.GET("/search", optionalAuth, func(c *gin.Context) {
 		query := c.Query("q")
 		if query == "" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "query requerido"})
 			return
 		}
-		movies, err := services.SearchTMDBMovies(query)
+
+		var userID *uint
+		if uid, exists := c.Get("user_id"); exists {
+			if u, ok := uid.(uint); ok {
+				userID = &u
+			}
+		}
+
+		movies, err := services.SearchMovies(userID, query)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "error buscando en TMDB"})
 			return
 		}
 
-		// Obtener user_id del contexto (será nil si no hay token JWT)
-		userID, _ := c.Get("user_id")
-
-		// Construir respuesta con poster_path y favorite status
-		var response []gin.H
-		for _, m := range movies {
-			item := gin.H{
+		response := make([]gin.H, len(movies))
+		for i, m := range movies {
+			response[i] = gin.H{
 				"id":          m.ID,
 				"title":       m.Title,
 				"poster_path": m.PosterPath,
+				"favorite":    m.IsFavorite,
 			}
-
-			// Si hay usuario autenticado, verificar favoritos
-			if userID != nil {
-				userIDUint := userID.(uint)
-				// Verificar si la película está en favoritos
-				log.Printf("Verificando si la película %d está en favoritos del usuario %d", m.ID, userIDUint)
-				item["favorite"] = handlers.CheckIfFavorite(userIDUint, m.ID)
-			} else {
-				log.Printf("No hay usuario autenticado, no se verifica favoritos para la película %d", m.ID)
-				item["favorite"] = false
-			}
-
-			response = append(response, item)
 		}
 
 		c.JSON(http.StatusOK, response)
@@ -103,7 +93,15 @@ func main() {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "ID inválido"})
 			return
 		}
-		movie, err := services.GetTMDBMovieByID(id)
+
+		var userID *uint
+		if uid, exists := c.Get("user_id"); exists {
+			if u, ok := uid.(uint); ok {
+				userID = &u
+			}
+		}
+
+		movie, err := services.GetMovieDetails(userID, id)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
 			return
@@ -113,27 +111,25 @@ func main() {
 			return
 		}
 
-		userID, _ := c.Get("user_id")
 		favorite := false
 		if userID != nil {
-			userIDUint := userID.(uint)
-			favorite = handlers.CheckIfFavorite(userIDUint, id)
+			favorite = services.CheckIfFavoriteInDB(*userID, id)
 		}
 
 		response := gin.H{
-			"id":            movie.ID,
-			"title":         movie.Title,
+			"id":             movie.ID,
+			"title":          movie.Title,
 			"original_title": movie.OriginalTitle,
-			"overview":      movie.Overview,
-			"release_date":  movie.ReleaseDate,
-			"runtime":       movie.Runtime,
-			"vote_average":  movie.VoteAverage,
-			"vote_count":    movie.VoteCount,
-			"popularity":    movie.Popularity,
-			"poster_path":   movie.PosterPath,
-			"backdrop_path": movie.BackdropPath,
-			"genres":        movie.Genres,
-			"favorite":      favorite,
+			"overview":       movie.Overview,
+			"release_date":   movie.ReleaseDate,
+			"runtime":        movie.Runtime,
+			"vote_average":   movie.VoteAverage,
+			"vote_count":     movie.VoteCount,
+			"popularity":     movie.Popularity,
+			"poster_path":    movie.PosterPath,
+			"backdrop_path":  movie.BackdropPath,
+			"genres":         movie.Genres,
+			"favorite":       favorite,
 		}
 
 		c.JSON(http.StatusOK, response)
