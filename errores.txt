@@ -1,5 +1,0 @@
-Analyzing SistemaRecomendacion...                               
-
-   info • Unnecessary braces in a string interpolation. Try removing the braces • lib/features/auth/login_page.dart:48:30 • unnecessary_brace_in_string_interps
-  error • This expression has a type of 'void' so its value can't be used. Try checking to see if you're using the correct API; there might be a function or call that returns void you didn't expect. Also check type parameters and variables which might also be void • lib/features/home/home_page.dart:27:25 • use_of_void_result
-
