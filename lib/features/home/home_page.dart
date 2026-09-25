@@ -21,6 +21,11 @@ class _HomePageState extends ConsumerState<HomePage> {
   Timer? _debounceTimer;
 
   @override
+  void initState() {
+    super.initState();
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     _debounceTimer?.cancel();
@@ -50,6 +55,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     final authState = ref.watch(authProvider);
     final homeState = ref.watch(homeProvider);
     final loggedIn = authState.isAuthenticated;
+
+    ref.listen(authProvider, (previous, current) {
+      _debounceTimer?.cancel();
+      _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+        if (_searchController.text.isNotEmpty) {
+          ref.read(homeProvider.notifier).searchMovies(_searchController.text);
+        }
+      });
+    });
 
     return Scaffold(
       appBar: AppBar(

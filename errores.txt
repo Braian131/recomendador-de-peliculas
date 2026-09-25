@@ -1,6 +1,5 @@
 Analyzing SistemaRecomendacion...                               
 
-warning • Unnecessary cast. Try removing the cast • lib/features/movie_detail/movie_detail_page.dart:20:25 • unnecessary_cast
-  error • Undefined name 'toggleFavoriteUsecaseProvider'. Try correcting the name to one that is defined, or defining the name • lib/features/movie_detail/movie_detail_page.dart:135:45 • undefined_identifier
-warning • Unused import: 'package:movie_app/domain/usecases/get_movie_detail_usecase.dart'. Try removing the import directive • lib/features/movie_detail/movie_detail_providers.dart:4:8 • unused_import
+   info • Unnecessary braces in a string interpolation. Try removing the braces • lib/features/auth/login_page.dart:48:30 • unnecessary_brace_in_string_interps
+  error • This expression has a type of 'void' so its value can't be used. Try checking to see if you're using the correct API; there might be a function or call that returns void you didn't expect. Also check type parameters and variables which might also be void • lib/features/home/home_page.dart:27:25 • use_of_void_result
 
