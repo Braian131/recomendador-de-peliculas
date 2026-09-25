@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Lock files
+pubspec.lock
+
+# Environment files
+.env
+.env.local
