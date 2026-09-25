@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
-	"net"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
-	"time"
+
+	"microservicio-peliculas/internal/config"
 )
 
 var ErrMissingTMDBKey = errors.New("TMDB_API_KEY no configurada")
@@ -38,25 +38,8 @@ type MovieDetails struct {
 	} `json:"genres"`
 }
 
-var tmdbHTTPClient *http.Client
-
-func initTmdbClient() *http.Client {
-	transport := &http.Transport{
-		DialContext: (&net.Dialer{
-			Timeout:   30 * time.Second,
-			KeepAlive: 30 * time.Second,
-			DualStack: false,
-		}).DialContext,
-		MaxIdleConns:    100,
-		IdleConnTimeout: 90 * time.Second,
-		TLSHandshakeTimeout: 10 * time.Second,
-		ExpectContinueTimeout: 1 * time.Second,
-	}
-	return &http.Client{Transport: transport, Timeout: 60 * time.Second}
-}
-
-func init() {
-	tmdbHTTPClient = initTmdbClient()
+func getClient() *http.Client {
+	return config.GetHTTPClient()
 }
 
 func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
@@ -66,16 +49,18 @@ func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
 	}
 
 	formattedQuery := strings.ReplaceAll(query, " ", "+")
-	url := fmt.Sprintf("https://api.themoviedb.org/3/search/movie?api_key=%s&query=%s&language=es-ES", apiKey, formattedQuery)
+	url := fmt.Sprintf("%s/search/movie?api_key=%s&query=%s&language=es-ES", config.Cfg.TMDBBaseURL, apiKey, formattedQuery)
 
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		log.Printf("SearchTMDBMovies - Error creando request: %v", err)
+		slog.Error("search_tmdb_movies_request_error", "query", query, "error", err)
 		return nil, err
 	}
-	resp, err := tmdbHTTPClient.Do(req)
+
+	client := getClient()
+	resp, err := client.Do(req)
 	if err != nil {
-		log.Printf("SearchTMDBMovies - Error http.Get: %v", err)
+		slog.Error("search_tmdb_movies_http_error", "query", query, "error", err)
 		return nil, err
 	}
 	defer resp.Body.Close()
@@ -84,40 +69,42 @@ func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
 		Results []TMDBMovie `json:"results"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&tmdbResult); err != nil {
-		log.Printf("SearchTMDBMovies - Error decodificando JSON: %v", err)
+		slog.Error("search_tmdb_movies_decode_error", "query", query, "error", err)
 		return nil, err
 	}
 
+	slog.Info("search_tmdb_movies_completed", "query", query, "results_count", len(tmdbResult.Results))
 	return tmdbResult.Results, nil
 }
 
-// GetTMDBMovieByID obtiene los detalles completos de una película por su ID
 func GetTMDBMovieByID(id int) (*MovieDetails, error) {
 	apiKey := os.Getenv("TMDB_API_KEY")
 	if apiKey == "" {
 		return nil, ErrMissingTMDBKey
 	}
 
-	url := fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?api_key=%s&language=es-ES", id, apiKey)
+	url := fmt.Sprintf("%s/movie/%d?api_key=%s&language=es-ES", config.Cfg.TMDBBaseURL, id, apiKey)
 
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
-		log.Printf("GetTMDBMovieByID - Error creando request: %v", err)
+		slog.Error("get_tmdb_movie_by_id_request_error", "id", id, "error", err)
 		return nil, err
 	}
 
-	resp, err := tmdbHTTPClient.Do(req)
+	client := getClient()
+	resp, err := client.Do(req)
 	if err != nil {
-		log.Printf("GetTMDBMovieByID - Error http.Get: %v", err)
+		slog.Error("get_tmdb_movie_by_id_http_error", "id", id, "error", err)
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	var tmdbResult MovieDetails
 	if err := json.NewDecoder(resp.Body).Decode(&tmdbResult); err != nil {
-		log.Printf("GetTMDBMovieByID - Error decodificando JSON: %v", err)
+		slog.Error("get_tmdb_movie_by_id_decode_error", "id", id, "error", err)
 		return nil, err
 	}
 
+	slog.Info("get_tmdb_movie_by_id_completed", "id", id, "title", tmdbResult.Title)
 	return &tmdbResult, nil
 }

@@ -8,6 +8,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"microservicio-peliculas/internal/config"
 )
 
 func TestSearchTMDBMovies_MissingAPIKey(t *testing.T) {
@@ -23,12 +25,21 @@ func TestSearchTMDBMovies_MissingAPIKey(t *testing.T) {
 
 func TestSearchTMDBMovies_Success(t *testing.T) {
 	os.Setenv("TMDB_API_KEY", "test-key")
-	defer os.Unsetenv("TMDB_API_KEY")
+	os.Setenv("TMDB_BASE_URL", "http://localhost:0")
+	os.Setenv("DATABASE_URL", "file:test_tmdb_success.db?cache=shared")
+	defer func() {
+		os.Unsetenv("TMDB_API_KEY")
+		os.Unsetenv("TMDB_BASE_URL")
+		os.Unsetenv("DATABASE_URL")
+		os.Remove("test_tmdb_success.db")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/3/search/movie", r.URL.Path)
+		assert.Equal(t, "/search/movie", r.URL.Path)
 		assert.Equal(t, "test-key", r.URL.Query().Get("api_key"))
-		assert.Equal(t, "test+query", r.URL.Query().Get("query"))
+		assert.Equal(t, "test query", r.URL.Query().Get("query"))
 		assert.Equal(t, "es-ES", r.URL.Query().Get("language"))
 
 		w.Header().Set("Content-Type", "application/json")
@@ -37,9 +48,8 @@ func TestSearchTMDBMovies_Success(t *testing.T) {
 	}))
 	defer server.Close()
 
-	originalInit := initTmdbClient
-	tmdbHTTPClient = &http.Client{}
-	defer func() { tmdbHTTPClient = originalInit() }()
+	os.Setenv("TMDB_BASE_URL", server.URL)
+	config.Init()
 
 	movies, err := SearchTMDBMovies("test query")
 
@@ -52,7 +62,16 @@ func TestSearchTMDBMovies_Success(t *testing.T) {
 
 func TestSearchTMDBMovies_EmptyResults(t *testing.T) {
 	os.Setenv("TMDB_API_KEY", "test-key")
-	defer os.Unsetenv("TMDB_API_KEY")
+	os.Setenv("TMDB_BASE_URL", "http://localhost:0")
+	os.Setenv("DATABASE_URL", "file:test_tmdb_empty.db?cache=shared")
+	defer func() {
+		os.Unsetenv("TMDB_API_KEY")
+		os.Unsetenv("TMDB_BASE_URL")
+		os.Unsetenv("DATABASE_URL")
+		os.Remove("test_tmdb_empty.db")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -61,8 +80,8 @@ func TestSearchTMDBMovies_EmptyResults(t *testing.T) {
 	}))
 	defer server.Close()
 
-	tmdbHTTPClient = &http.Client{}
-	defer func() { tmdbHTTPClient = initTmdbClient() }()
+	os.Setenv("TMDB_BASE_URL", server.URL)
+	config.Init()
 
 	movies, err := SearchTMDBMovies("nonexistent")
 
@@ -72,15 +91,24 @@ func TestSearchTMDBMovies_EmptyResults(t *testing.T) {
 
 func TestSearchTMDBMovies_HTTPError(t *testing.T) {
 	os.Setenv("TMDB_API_KEY", "test-key")
-	defer os.Unsetenv("TMDB_API_KEY")
+	os.Setenv("TMDB_BASE_URL", "http://localhost:0")
+	os.Setenv("DATABASE_URL", "file:test_tmdb_http.db?cache=shared")
+	defer func() {
+		os.Unsetenv("TMDB_API_KEY")
+		os.Unsetenv("TMDB_BASE_URL")
+		os.Unsetenv("DATABASE_URL")
+		os.Remove("test_tmdb_http.db")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)
 	}))
 	defer server.Close()
 
-	tmdbHTTPClient = &http.Client{}
-	defer func() { tmdbHTTPClient = initTmdbClient() }()
+	os.Setenv("TMDB_BASE_URL", server.URL)
+	config.Init()
 
 	movies, err := SearchTMDBMovies("test")
 
@@ -101,10 +129,19 @@ func TestGetTMDBMovieByID_MissingAPIKey(t *testing.T) {
 
 func TestGetTMDBMovieByID_Success(t *testing.T) {
 	os.Setenv("TMDB_API_KEY", "test-key")
-	defer os.Unsetenv("TMDB_API_KEY")
+	os.Setenv("TMDB_BASE_URL", "http://localhost:0")
+	os.Setenv("DATABASE_URL", "file:test_tmdb_get.db?cache=shared")
+	defer func() {
+		os.Unsetenv("TMDB_API_KEY")
+		os.Unsetenv("TMDB_BASE_URL")
+		os.Unsetenv("DATABASE_URL")
+		os.Remove("test_tmdb_get.db")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		assert.Equal(t, "/3/movie/123", r.URL.Path)
+		assert.Equal(t, "/movie/123", r.URL.Path)
 		assert.Equal(t, "test-key", r.URL.Query().Get("api_key"))
 		assert.Equal(t, "es-ES", r.URL.Query().Get("language"))
 
@@ -114,8 +151,8 @@ func TestGetTMDBMovieByID_Success(t *testing.T) {
 	}))
 	defer server.Close()
 
-	tmdbHTTPClient = &http.Client{}
-	defer func() { tmdbHTTPClient = initTmdbClient() }()
+	os.Setenv("TMDB_BASE_URL", server.URL)
+	config.Init()
 
 	movie, err := GetTMDBMovieByID(123)
 
@@ -139,15 +176,24 @@ func TestGetTMDBMovieByID_Success(t *testing.T) {
 
 func TestGetTMDBMovieByID_NotFound(t *testing.T) {
 	os.Setenv("TMDB_API_KEY", "test-key")
-	defer os.Unsetenv("TMDB_API_KEY")
+	os.Setenv("TMDB_BASE_URL", "http://localhost:0")
+	os.Setenv("DATABASE_URL", "file:test_tmdb_notfound.db?cache=shared")
+	defer func() {
+		os.Unsetenv("TMDB_API_KEY")
+		os.Unsetenv("TMDB_BASE_URL")
+		os.Unsetenv("DATABASE_URL")
+		os.Remove("test_tmdb_notfound.db")
+	}()
+
+	config.Init()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
 	}))
 	defer server.Close()
 
-	tmdbHTTPClient = &http.Client{}
-	defer func() { tmdbHTTPClient = initTmdbClient() }()
+	os.Setenv("TMDB_BASE_URL", server.URL)
+	config.Init()
 
 	movie, err := GetTMDBMovieByID(999)
 

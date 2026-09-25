@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/http"
 	"os"
 	"strconv"
@@ -17,14 +18,26 @@ import (
 )
 
 func main() {
+	// Configurar logger JSON para producción
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		Level: slog.LevelInfo,
+	})))
+
 	// Inicializar configuraciòn y DB
 	config.Init()
+
+	// Inicializar HTTP client pool
+	config.InitHTTPClients()
 
 	// Iniciar worker asíncrono de recomendaciones en cola Redis
 	queue.StartWorker()
 
 	// Router Gin
 	r := gin.New()
+
+	// Middlewares globales
+	r.Use(middleware.RequestID())
+	r.Use(middleware.LoggingMiddleware())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     config.Cfg.CorsAllowedOrigins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH"},
@@ -46,6 +59,10 @@ func main() {
 	} else {
 		r.SetTrustedProxies([]string{trusted})
 	}
+
+	// Rate limiting global para auth endpoints
+	r.POST("/users/login", middleware.IPRateLimit(config.Cfg.RateLimitLogin, config.Cfg.RateLimitLoginWindow), handlers.Login)
+	r.POST("/users/register", middleware.IPRateLimit(config.Cfg.RateLimitRegister, config.Cfg.RateLimitRegisterWindow), handlers.Register)
 
 	// Ruta de salud
 	r.GET("/ping", func(c *gin.Context) {
@@ -135,12 +152,11 @@ func main() {
 		c.JSON(http.StatusOK, response)
 	})
 
-	// Rutas protegidas - requieren token JWT
-	r.POST("/users/register", handlers.Register)
-	r.POST("/users/login", handlers.Login)
-
 	// Middleware de autenticación JWT - protege las rutas siguientes
 	r.Use(auth)
+
+	// Rate limiting para recomendaciones por usuario
+	r.GET("/recommendations/new", middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow), handlers.RecommendationsNew)
 
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)
@@ -148,7 +164,6 @@ func main() {
 	r.DELETE("/favorites/:tmdb_id", handlers.DeleteFavorite)
 
 	// Rutas de recomendaciones
-	r.GET("/recommendations/new", handlers.RecommendationsNew)
 	r.GET("/recommendations", handlers.RecommendationsHistory)
 
 	// Arrancar servidor

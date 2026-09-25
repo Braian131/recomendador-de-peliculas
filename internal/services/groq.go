@@ -4,7 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -17,17 +18,15 @@ var ErrMissingAPIKey = errors.New("GROQ_API_KEY no configurada")
 
 type GroqService struct {
 	apiKey string
-	client *http.Client
 }
 
 func NewGroqService() *GroqService {
 	apiKey := os.Getenv("GROQ_API_KEY")
 	if apiKey == "" {
-		log.Println("GROQ_API_KEY no configurada")
+		slog.Warn("GROQ_API_KEY no configurada")
 	}
 	return &GroqService{
 		apiKey: apiKey,
-		client: &http.Client{Timeout: 30 * time.Second},
 	}
 }
 
@@ -53,24 +52,31 @@ func (s *GroqService) GenerateRecommendation(favorites []string, customPrompt st
 	}
 	bodyBytes, _ := json.Marshal(body)
 
-	url := "https://api.groq.com/openai/v1/chat/completions"
+	url := config.Cfg.GroqBaseURL + "/chat/completions"
 	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(string(bodyBytes)))
 	if err != nil {
-		log.Printf("error creando request groq: %v", err)
+		slog.Error("groq_request_creation_error", "error", err)
 		return "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := s.client.Do(req)
+	client := config.GetHTTPClient()
+	resp, err := client.Do(req)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return "", ErrMissingAPIKey
+			slog.Warn("groq_request_timeout", "error", err)
+			return "", err
 		}
-		log.Printf("error calling groq: %v", err)
+		slog.Error("groq_request_error", "error", err)
 		return "", err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		slog.Error("groq_bad_status", "status", resp.StatusCode)
+		return "", fmt.Errorf("groq API returned status %d", resp.StatusCode)
+	}
 
 	var groqResp struct {
 		Choices []struct {
@@ -80,8 +86,8 @@ func (s *GroqService) GenerateRecommendation(favorites []string, customPrompt st
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
-		log.Printf("error decodificando respuesta groq: %v", err)
-		return "", err
+		slog.Error("groq_decode_error", "error", err)
+		return "No hay recomendación disponible", nil
 	}
 
 	if len(groqResp.Choices) > 0 {
@@ -110,24 +116,31 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 	}
 	bodyBytes, _ := json.Marshal(body)
 
-	url := "https://api.groq.com/openai/v1/chat/completions"
+	url := config.Cfg.GroqBaseURL + "/chat/completions"
 	req, err := http.NewRequestWithContext(ctx, "POST", url, strings.NewReader(string(bodyBytes)))
 	if err != nil {
-		log.Printf("error creando request groq: %v", err)
+		slog.Error("groq_request_creation_error", "error", err)
 		return "", err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := s.client.Do(req)
+	client := config.GetHTTPClient()
+	resp, err := client.Do(req)
 	if err != nil {
 		if errors.Is(err, context.DeadlineExceeded) {
-			return "", ErrMissingAPIKey
+			slog.Warn("groq_request_timeout", "error", err)
+			return "", err
 		}
-		log.Printf("error calling groq: %v", err)
+		slog.Error("groq_request_error", "error", err)
 		return "", err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		slog.Error("groq_bad_status", "status", resp.StatusCode)
+		return "", fmt.Errorf("groq API returned status %d", resp.StatusCode)
+	}
 
 	var groqResp struct {
 		Choices []struct {
@@ -137,8 +150,8 @@ func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
 		} `json:"choices"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&groqResp); err != nil {
-		log.Printf("error decodificando respuesta groq: %v", err)
-		return "", err
+		slog.Error("groq_decode_error", "error", err)
+		return "No hay recomendación disponible", nil
 	}
 
 	if len(groqResp.Choices) > 0 {
