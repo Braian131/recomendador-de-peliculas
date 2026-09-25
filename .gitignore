@@ -56,3 +56,13 @@ pubspec.lock
 # Environment files
 .env
 .env.local
+
+# Backend related
+bin/
+*.exe
+.env
+.idea/
+.vscode/
+*.err
+*.log
+*.db

@@ -1,0 +1,57 @@
+### Buscar peliculas
+GET http://localhost:8080/search?q=pulp+fiction
+
+### Buscar peliculas con sesion iniciada
+GET http://localhost:8080/search?q=Inception
+Authorization: Bearer {{login.response.body.token}}
+
+### Detallar una pelicula
+Get http://localhost:8080/movies/680
+
+### Detallar una pelicula con sesion iniciada
+Get http://localhost:8080/movies/680
+Authorization: Bearer {{login.response.body.token}}
+
+### Probar registro de usuario
+POST http://localhost:8080/users/register
+Content-Type: application/json
+
+{
+  "username": "algo",
+  "password": "contra"
+}
+
+### Inicio de Sesion
+# @name login
+POST http://localhost:8080/users/login
+Content-Type: application/json
+
+{
+  "username": "Berni",
+  "password": "contra"
+}
+
+### Listar favoritos del usuario
+GET http://localhost:8080/favorites
+Authorization: Bearer {{login.response.body.token}}
+
+### Agregar un favorito
+POST http://localhost:8080/favorites
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "tmdb_id": 13863
+}
+
+### Eliminar un favorito (reemplaza el ID)
+DELETE http://localhost:8080/favorites/13863
+Authorization: Bearer {{login.response.body.token}}
+
+### Solicitar recomendaciones nuevas (Groq)
+GET http://localhost:8080/recommendations/new
+Authorization: Bearer {{login.response.body.token}}
+
+### Historial de recomendaciones
+GET http://localhost:8080/recommendations
+Authorization: Bearer {{login.response.body.token}}
