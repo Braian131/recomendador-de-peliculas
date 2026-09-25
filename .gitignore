@@ -3,3 +3,5 @@ bin/
 .env
 .idea/
 .vscode/
+*.err
+*.log
