@@ -2,20 +2,39 @@
 
 Este repositorio contiene el código fuente de un sistema de recomendación de películas estructurado en un backend desarrollado en Go y un cliente frontend construido con Flutter. 
 
-El proyecto opera bajo una arquitectura de microservicios e integra un LLM (mediante la API de Groq) para la generación de recomendaciones personalizadas basadas en procesamiento de lenguaje natural.
+El backend es una API monolítica con un worker en segundo plano, e integra un LLM (mediante la API de Groq) que genera recomendaciones a partir de las películas favoritas de cada usuario.
 
 ## Arquitectura y Stack Tecnológico
 
 **Backend:**
 * **Lenguaje:** Go
 * **Base de Datos:** PostgreSQL
-* **Caché:** Redis
+* **Cola de trabajos y avisos (Pub/Sub):** Redis
+* **Catálogo de películas:** TMDB API
 * **Integración LLM:** Groq API
 * **Infraestructura:** Docker y Docker Compose
 
 **Frontend:**
 * **Framework:** Flutter
 * **Plataformas Soportadas:** Web y Linux (Desktop)
+
+### Cómo se genera una recomendación
+
+```mermaid
+flowchart LR
+    F[Cliente Flutter] <-->|HTTP + JWT| A[API en Go]
+    A <--> P[(PostgreSQL)]
+    A -->|búsqueda y detalles| T[TMDB]
+    A -->|1. encola el trabajo| R[(Redis)]
+    R -->|2. entrega el trabajo| W[Worker]
+    W -->|3. pide títulos| G[Groq]
+    W -->|4. busca la película| T
+    W -->|5. guarda el resultado| P
+    W -->|6. avisa que terminó| R
+    R -->|7. notifica| A
+```
+
+La API y el worker corren en el mismo proceso. La petición del cliente queda abierta hasta que el worker avisa que terminó, con un máximo de 60 segundos.
 
 ---
 
@@ -32,40 +51,52 @@ Para ejecutar el código fuente en un entorno local, se requiere:
 
 Antes de levantar los servicios, es necesario configurar las credenciales de acceso para el LLM y el catálogo de películas.
 
-1. Posicionarse en el directorio `/backend`.
-2. Crear un archivo `.env` en la raíz de dicho directorio tomando como base el archivo `.env.example`.
-3. Agregar las claves de acceso a las APIs obtenidas desde sus respectivos portales:
+1. Desde la raíz del repositorio, crear el archivo `.env` a partir del ejemplo:
 
-   * **TMDB:** [Obtener API Key de TMDB (The Movie Database)](https://developer.themoviedb.org/docs/getting-started)
-   * **Groq:** [Obtener API Key de la Consola de Groq Cloud](https://console.groq.com/keys)
-
-   El archivo `.env` debe quedar con la siguiente estructura:
-   ```env
-   TMDB_API_KEY=tu_api_key_aqui
-   GROQ_API_KEY=tu_api_key_aqui
+   ```bash
+   cd Backend
+   cp .env.example .env
    ```
+
+2. Completar estas tres variables en `Backend/.env`:
+
+   | Variable | Valor |
+   |---|---|
+   | `TMDB_API_KEY` | [API Key de TMDB (The Movie Database)](https://developer.themoviedb.org/docs/getting-started) |
+   | `GROQ_API_KEY` | [API Key de la consola de Groq Cloud](https://console.groq.com/keys) |
+   | `JWT_SECRET` | Una clave aleatoria propia, por ejemplo la salida de `openssl rand -hex 32` |
+
+   Las demás variables ya tienen valores que funcionan en un entorno local. No hay que borrarlas: Docker Compose las necesita.
 
 ## Despliegue Local (Modo Desarrollo)
 
 ### 1. Inicialización del Backend
-El entorno del servidor, la base de datos y la caché se encuentran completamente dockerizados. Desde la raíz del repositorio, ejecutar:
+El entorno del servidor, la base de datos y Redis se encuentran completamente dockerizados. Desde la raíz del repositorio, ejecutar:
 
 ```bash
-cd backend
-docker-compose up -d
+cd Backend
+docker compose up -d --build
 ```
 
-### 2. Ejecución del Cliente Frontend (Si se descarga la release saltarse hasta la seccion de Ejecucion)
-Posicionarse en el directorio del frontend y descargar las dependencias:
+La API queda disponible en `http://localhost:8080`. Para comprobar que está activa, abrir `http://localhost:8080/ping`: debe responder `{"message":"pong"}`.
+
+### 2. Ejecución del Cliente Frontend
+Si se descarga la release, pasar directamente a la sección [Ejecución](#ejecución). Si no, desde la raíz del repositorio, descargar las dependencias:
 
 ```bash
-cd frontend
+cd Frontend
 flutter pub get
 ```
 
 Para inicializar la aplicación:
 * **Linux (Escritorio):** `flutter run -d linux`
-* **Web (Navegador):** `flutter run -d chrome`
+* **Web (Navegador):** `flutter run -d chrome --web-port 3000`
+
+### 3. Cambiar los puertos (opcional)
+Los puertos por defecto se cambian en `Backend/.env`. Después hay que volver a ejecutar `docker compose up -d`.
+
+* **Cliente web (3000):** el backend solo acepta pedidos web desde los orígenes de `CORS_ALLOWED_ORIGINS`. Para usar otro puerto, modificar esa variable (admite varios orígenes separados por comas) y pasar el mismo puerto en `--web-port`.
+* **API (8080):** modificar `PORT` e indicarle la nueva dirección al cliente al ejecutarlo o compilarlo, por ejemplo con `--dart-define=API_BASE_URL=http://localhost:9000`.
 
 ---
 
@@ -76,17 +107,19 @@ Para evaluar las versiones finales compiladas (Release):
 ### Plataforma Linux
  Generar el ejecutable nativo:
    ```bash
-   cd frontend
+   cd Frontend
    flutter build linux --release
    ```
 ### Plataforma Web
 Compilar los recursos web:
    ```bash
-   cd frontend
+   cd Frontend
    flutter build web --release
    ```
 
-## Ejecucion 
+## Ejecución
+
+Las rutas parten de la carpeta `Frontend`.
 
 ### Plataforma Linux
 1. Ejecutar el binario generado:
