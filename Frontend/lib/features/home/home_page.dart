@@ -104,7 +104,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                 ),
               Padding(
-                padding: EdgeInsets.symmetric(horizontal: margin, vertical: 12),
+                padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
                 child: TextField(
                   controller: _searchController,
                   onChanged: _onSearchChanged,
@@ -123,12 +123,40 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
               Expanded(
-                child: RefreshIndicator(
-                  onRefresh: _reload,
-                  child: CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: _isSearching ? _buildResults(margin) : _buildTrending(margin),
-                  ),
+                child: Stack(
+                  children: [
+                    RefreshIndicator(
+                      onRefresh: _reload,
+                      child: CustomScrollView(
+                        // Al empezar o borrar una búsqueda se vuelve arriba
+                        key: ValueKey(_isSearching),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          // Baja el título de los resultados para que el degradé no lo tape
+                          if (_isSearching) const SliverToBoxAdapter(child: SizedBox(height: 12)),
+                          ...(_isSearching ? _buildResults(margin) : _buildTrending(margin)),
+                        ],
+                      ),
+                    ),
+                    // Al scrollear, el contenido se difumina bajo el buscador en vez de cortarse
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 44,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [AppColors.fondo, AppColors.fondo.withValues(alpha: 0)],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -52,6 +52,21 @@ void main() {
     }
   });
 
+  testWidgets('al buscar después de bajar, la lista vuelve arriba', (tester) async {
+    await pumpHome(tester, const Size(1024, 768), () async => movies);
+    double offset() => tester.state<ScrollableState>(
+          find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
+        ).position.pixels;
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -150));
+    await tester.pumpAndSettle();
+    expect(offset(), greaterThan(0));
+
+    await tester.enterText(find.byType(TextField), 'matrix');
+    await tester.pump();
+    expect(offset(), 0);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('si fallan las tendencias, se puede reintentar', (tester) async {
     var fails = true;
     await pumpHome(tester, const Size(1024, 768), () async => fails ? throw 'sin conexión' : movies);
