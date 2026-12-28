@@ -100,6 +100,6 @@ func (s *GroqService) complete(prompt string) (string, error) {
 	return "No hay recomendación disponible", nil
 }
 
-func (s *GroqService) GenerateGeneralRecommendation() (string, error) {
-	return s.complete(BuildGeneralRecommendationPrompt())
+func (s *GroqService) GenerateGeneralRecommendation(excluded map[string]bool) (string, error) {
+	return s.complete(BuildGeneralRecommendationPrompt(excluded))
 }

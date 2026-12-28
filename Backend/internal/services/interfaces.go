@@ -16,7 +16,7 @@ type MovieService interface {
 
 type LLMService interface {
 	GenerateRecommendation(favorites []string, excluded map[string]bool) ([]string, error)
-	GenerateGeneralRecommendation() (string, error)
+	GenerateGeneralRecommendation(excluded map[string]bool) (string, error)
 }
 
 type FavoritesService interface {

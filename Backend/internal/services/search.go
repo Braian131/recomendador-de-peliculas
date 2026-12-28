@@ -38,15 +38,7 @@ func withFavorites(userID *uint, movies []TMDBMovie) []MovieResult {
 }
 
 func GetMovieDetails(userID *uint, id int) (*MovieDetails, error) {
-	movie, err := GetTMDBMovieByID(id)
-	if err != nil {
-		return nil, err
-	}
-	if movie == nil {
-		return nil, nil
-	}
-
-	return movie, nil
+	return GetTMDBMovieByID(id)
 }
 
 func CheckIfFavoriteInDB(userID uint, tmdbID int) bool {
