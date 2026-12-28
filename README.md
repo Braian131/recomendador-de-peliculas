@@ -135,3 +135,9 @@ Las rutas parten de la carpeta `Frontend`.
    python3 -m http.server 3000
    ```
 2. Acceder desde el navegador a `http://localhost:3000`
+
+## Créditos
+
+Los datos y las imágenes de las películas son de [TMDB](https://www.themoviedb.org).
+
+> This product uses the TMDB API but is not endorsed or certified by TMDB.

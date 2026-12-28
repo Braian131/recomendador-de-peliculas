@@ -90,6 +90,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             // Baja el título de los resultados para que el degradé no lo tape
             if (_isSearching) const SliverToBoxAdapter(child: SizedBox(height: 12)),
             ...(_isSearching ? _buildResults(margin) : _buildTrending(margin)),
+            SliverCredits(margin: margin),
           ],
         ),
       ),
