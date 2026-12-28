@@ -23,15 +23,9 @@ type AppConfig struct {
 	RedisHost                 string
 	RedisPort                 string
 	JWTSecret                 string
-	TMDBAPIKey                string
-	GROQAPIKey                string
 	GroqModel                 string
 	GroqTemperature           float64
-	TMDBLanguage              string
-	WorkerMaxRetries          int
-	WorkerRetryBackoff        time.Duration
 	CorsAllowedOrigins        []string
-	GinTrustedProxies         string
 
 	// External API URLs (for testing)
 	GroqBaseURL string
@@ -62,15 +56,9 @@ func Init() {
 		RedisHost:                  getEnv("REDIS_HOST", "localhost"),
 		RedisPort:                  getEnv("REDIS_PORT", "6379"),
 		JWTSecret:                  getEnv("JWT_SECRET", rand.Text()),
-		TMDBAPIKey:                 os.Getenv("TMDB_API_KEY"),
-		GROQAPIKey:                 os.Getenv("GROQ_API_KEY"),
 		GroqModel:                  getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
 		GroqTemperature:            getEnvFloat("GROQ_TEMPERATURE", 0.7),
-		TMDBLanguage:               getEnv("TMDB_LANGUAGE", "es-ES"),
-		WorkerMaxRetries:           getEnvInt("WORKER_MAX_RETRIES", 3),
-		WorkerRetryBackoff:         getEnvDuration("WORKER_RETRY_BACKOFF", 2*time.Second),
 		CorsAllowedOrigins:         parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
-		GinTrustedProxies:          os.Getenv("GIN_TRUSTED_PROXIES"),
 
 		RateLimitLogin:             getEnvInt("RATE_LIMIT_LOGIN", 10),
 		RateLimitLoginWindow:       getEnvDuration("RATE_LIMIT_LOGIN_WINDOW", time.Minute),
