@@ -3,6 +3,9 @@ import 'package:flutter/painting.dart';
 /// Colores de la app. Los usos y reglas de cada uno están en docs/colores.html.
 abstract class AppColors {
   static const fondo = Color(0xFF25282A);
+  static const header = Color(0xFF1D3B57);
+  static const bordeHeader = Color(0xFF7E9DB5);
+  static const marca = Color(0xFF8CC8E8);
   static const superficie = Color(0xFF313638);
   static const borde = Color(0xFF444A4D);
   static const bordeControl = Color(0xFF8A9194);
