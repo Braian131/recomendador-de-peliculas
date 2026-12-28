@@ -90,41 +90,68 @@ class _HomePageState extends ConsumerState<HomePage> {
         body: SafeArea(
           child: Column(
             children: [
-              if (!isWide)
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 8, 4, 0),
-                  // Wrap para que no se corte en pantallas angostas o con letra grande
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [AppBrand(), AccountActions()],
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: _onSearchChanged,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: 'Buscá una película por título…',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close),
-                            tooltip: 'Borrar búsqueda',
-                            onPressed: _clearSearch,
+              Container(
+                decoration: headerGradient(headerShade(isWide ? 0.15 : 0), headerShade(0.3)),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      if (!isWide)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 8, 4, 0),
+                          // Wrap para que no se corte en pantallas angostas o con letra grande
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [AppBrand(), AccountActions()],
+                            ),
                           ),
+                        ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(margin, 12, margin, 0),
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 640),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: _onSearchChanged,
+                              textInputAction: TextInputAction.search,
+                              decoration: InputDecoration(
+                                hintText: 'Buscá una película por título…',
+                                // Translúcido, para que tome el azul del encabezado
+                                fillColor: AppColors.sobreAcento.withValues(alpha: 0.1),
+                                enabledBorder: _searchBorder(const BorderSide(color: AppColors.bordeHeader)),
+                                focusedBorder:
+                                    _searchBorder(const BorderSide(color: AppColors.resaltado, width: 2)),
+                                prefixIcon: const Icon(Icons.search),
+                                suffixIcon: _searchController.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        icon: const Icon(Icons.close),
+                                        tooltip: 'Borrar búsqueda',
+                                        onPressed: _clearSearch,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
               Expanded(
                 child: Stack(
                   children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: 280,
+                      child: DecoratedBox(decoration: headerGradient(headerShade(0.3), headerShade(1))),
+                    ),
                     RefreshIndicator(
                       onRefresh: _reload,
                       child: CustomScrollView(
@@ -146,13 +173,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                       height: 44,
                       child: IgnorePointer(
                         child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: [AppColors.fondo, AppColors.fondo.withValues(alpha: 0)],
-                            ),
-                          ),
+                          decoration: headerGradient(headerShade(0.3), headerShade(0.4).withValues(alpha: 0)),
                         ),
                       ),
                     ),
@@ -166,11 +187,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  OutlineInputBorder _searchBorder(BorderSide side) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: side);
+
   List<Widget> _buildTrending(double margin) {
     return ref.watch(trendingProvider).when(
           data: (movies) {
             if (movies.isEmpty) {
-              return [_message(Icons.movie_outlined, 'No hay tendencias por ahora. Buscá una película por título.')];
+              return [
+                _message(Icons.movie_outlined, 'No hay tendencias por ahora. Buscá una película por título.')
+              ];
             }
             final featured = movies.firstWhere(
               (m) => (m.backdropPath ?? '').isNotEmpty && m.overview.isNotEmpty,

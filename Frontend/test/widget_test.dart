@@ -7,6 +7,9 @@ import 'package:movie_app/main.dart';
 import 'package:movie_app/widgets/poster_image.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Se usa en todos: el tema se crea una sola vez, y en computadoras los botones son más compactos
+final _computadora = TargetPlatformVariant.only(TargetPlatform.windows);
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -37,7 +40,7 @@ void main() {
       expect(find.text('2016'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Sin estrenar'), 200, scrollable: find.byType(Scrollable).last);
       expect(find.text('0,0'), findsNothing, reason: 'sin votos no se muestra puntaje');
-    });
+    }, variant: _computadora);
   }
 
   testWidgets('en pantalla completa la portada no se recorta y el hover llena la barra', (tester) async {
@@ -45,12 +48,11 @@ void main() {
 
     final image = tester.getSize(find.byType(PosterImage).first);
     expect(image.aspectRatio, closeTo(16 / 9, 0.01));
-    // 64 de la barra menos 1 de la línea que la separa
     for (final label in ['Inicio', 'Favoritos', 'Iniciar sesión']) {
       final button = find.descendant(of: find.widgetWithText(TextButton, label), matching: find.byType(InkWell));
-      expect(tester.getSize(button).height, 63, reason: label);
+      expect(tester.getSize(button).height, 64, reason: label);
     }
-  });
+  }, variant: _computadora);
 
   testWidgets('al buscar después de bajar, la lista vuelve arriba', (tester) async {
     await pumpHome(tester, const Size(1024, 768), () async => movies);
@@ -65,7 +67,7 @@ void main() {
     await tester.pump();
     expect(offset(), 0);
     await tester.pumpAndSettle();
-  });
+  }, variant: _computadora);
 
   testWidgets('si fallan las tendencias, se puede reintentar', (tester) async {
     var fails = true;
@@ -76,5 +78,5 @@ void main() {
     await tester.tap(find.text('Reintentar'));
     await tester.pumpAndSettle();
     expect(find.text('La llegada'), findsOneWidget);
-  });
+  }, variant: _computadora);
 }

@@ -86,20 +86,22 @@ class _MainShellState extends ConsumerState<MainShell> {
 
   Widget _buildTopBar() {
     return TextButtonTheme(
-      // El fondo al pasar el mouse ocupa todo el alto de la barra: 64 menos 1 del borde
+      // El fondo al pasar el mouse ocupa todo el alto de la barra
       data: TextButtonThemeData(
         style: appTheme.textButtonTheme.style!.copyWith(
-          minimumSize: const WidgetStatePropertyAll(Size(64, 63)),
+          minimumSize: const WidgetStatePropertyAll(Size(64, 64)),
+          // En computadoras, Flutter achica los botones si no se lo indica
+          visualDensity: VisualDensity.standard,
           padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 16)),
           shape: const WidgetStatePropertyAll(RoundedRectangleBorder()),
         ),
       ),
-      child: Material(
-        color: AppColors.fondo,
-        child: Container(
-          height: 64,
-          padding: EdgeInsets.symmetric(horizontal: pageMargin(MediaQuery.sizeOf(context).width)),
-          decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.borde))),
+      child: Container(
+        height: 64,
+        padding: EdgeInsets.symmetric(horizontal: pageMargin(MediaQuery.sizeOf(context).width)),
+        decoration: headerGradient(headerShade(0), headerShade(0.15)),
+        child: Material(
+          type: MaterialType.transparency,
           child: Row(
             children: [
               const AppBrand(),
@@ -119,7 +121,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                               border: Border(
                                 bottom: BorderSide(
                                   width: 3,
-                                  color: i == _currentIndex ? AppColors.acento : Colors.transparent,
+                                  color: i == _currentIndex ? AppColors.puntaje : Colors.transparent,
                                 ),
                               ),
                             ),
@@ -151,9 +153,13 @@ class AppBrand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Text(
-      'MovieApp',
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.texto),
+    return const Text.rich(
+      TextSpan(
+        text: 'Movie',
+        style: TextStyle(color: AppColors.marca),
+        children: [TextSpan(text: 'App', style: TextStyle(color: AppColors.texto))],
+      ),
+      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
     );
   }
 }

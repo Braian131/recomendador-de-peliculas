@@ -32,9 +32,10 @@
   <h2>Reglas de uso</h2>
   <ul>
     <li>En las pantallas se usan siempre los nombres de esta lista, nunca un código de color suelto.</li>
-    <li><code>acento</code> va en el botón principal y en la marca de la sección activa. Un solo botón principal por pantalla.</li>
+    <li><code>acento</code> va en el botón principal y en la sección activa de la barra de abajo en celular. Un solo botón principal por pantalla.</li>
     <li>Para texto o íconos de color sobre el fondo se usa <code>resaltado</code>, no <code>acento</code>.</li>
-    <li><code>puntaje</code> es solo para la estrella y el número del puntaje, no para botones ni avisos.</li>
+    <li><code>puntaje</code> es para la estrella, el número del puntaje y la marca de la sección activa del header, no para botones ni avisos.</li>
+    <li><code>header</code> es el color de arriba de todo y se funde hacia <code>fondo</code> por debajo del buscador. Encima no va <code>acento</code>: casi no se distingue.</li>
     <li><code>error</code> siempre va con un ícono o un texto: el color solo no alcanza para entender qué pasó.</li>
     <li><code>borde</code> solo separa zonas. Los campos y botones con contorno usan <code>bordeControl</code>.</li>
     <li>El color fuerte lo ponen los afiches. Ante la duda, usar un gris.</li>
@@ -53,7 +54,9 @@
   <h2>Historial</h2>
   <div class="tabla"><table>
     <thead><tr><th scope="col">Fecha</th><th scope="col">Cambio</th></tr></thead>
-    <tbody><tr><td>2026-12-28</td><td>Los puntajes pasan de turquesa a amarillo, con un color propio: <code>puntaje</code>.</td></tr>
+    <tbody><tr><td>2026-12-28</td><td>El buscador pasa a ser una píldora translúcida con contorno propio: <code>bordeHeader</code>.</td></tr>
+      <tr><td>2026-12-28</td><td>El encabezado pasa a azul noche en degradé y el nombre de la app queda en celeste (<code>marca</code>) y blanco (<code>texto</code>).</td></tr>
+      <tr><td>2026-12-28</td><td>Los puntajes pasan de turquesa a amarillo, con un color propio: <code>puntaje</code>.</td></tr>
       <tr><td>2026-12-28</td><td>Se elige Celuloide. El acento pasa de coral a carmín, el turquesa se suaviza y el error usa el rosa de Proyector. Se quitan Butaca y Proyector.</td></tr>
       <tr><td>2026-12-28</td><td>Primera versión, con tres paletas candidatas.</td></tr></tbody>
   </table></div>
@@ -65,6 +68,9 @@ const ELEGIDA = 'celuloide';
 
 const USOS = {
   fondo: 'Fondo de todas las pantallas',
+  header: 'Parte de arriba del encabezado',
+  bordeHeader: 'Contorno del buscador, sobre el encabezado',
+  marca: '“Movie” en el nombre de la app; “App” va en texto',
   superficie: 'Tarjetas, campos, menús y botones secundarios',
   borde: 'Líneas que separan zonas',
   bordeControl: 'Contorno de campos y botones',
@@ -74,15 +80,15 @@ const USOS = {
   acentoHover: 'Botón principal con el mouse encima',
   sobreAcento: 'Texto e íconos sobre el botón principal',
   resaltado: 'Favoritos, enlaces y foco del teclado',
-  puntaje: 'Estrella y número del puntaje',
+  puntaje: 'Estrella y número del puntaje, y sección activa del header',
   error: 'Mensajes de error',
 };
 
 const PALETAS = {
   celuloide: {
-    titulo: 'Celuloide', idea: 'Grafito, rojo carmín y un turquesa suave para los detalles.',
+    titulo: 'Celuloide', idea: 'Grafito, un encabezado azul noche, rojo carmín para los botones y turquesa suave para los detalles.',
     colores: {
-      fondo: '#25282A', superficie: '#313638', borde: '#444A4D', bordeControl: '#8A9194',
+      fondo: '#25282A', header: '#1D3B57', bordeHeader: '#7E9DB5', marca: '#8CC8E8', superficie: '#313638', borde: '#444A4D', bordeControl: '#8A9194',
       texto: '#ECEDEF', textoSecundario: '#B4B8BF',
       acento: '#B0303F', acentoHover: '#C03B4B', sobreAcento: '#FFFFFF',
       resaltado: '#93C7C1', puntaje: '#F5C542', error: '#FF9A9A',
@@ -92,6 +98,8 @@ const PALETAS = {
 
 // [color, sobre qué va, mínimo WCAG AA: 4,5 para texto y 3 para contornos]
 const CONTRASTES = [
+  ['texto', 'header', 4.5], ['textoSecundario', 'header', 4.5],
+  ['marca', 'header', 4.5], ['puntaje', 'header', 3], ['bordeHeader', 'header', 3],
   ['texto', 'fondo', 4.5], ['texto', 'superficie', 4.5],
   ['textoSecundario', 'fondo', 4.5], ['textoSecundario', 'superficie', 4.5],
   ['sobreAcento', 'acento', 4.5], ['sobreAcento', 'acentoHover', 4.5],

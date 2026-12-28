@@ -5,6 +5,14 @@ import 'package:movie_app/core/theme/app_colors.dart';
 /// Ancho desde el que la navegación pasa de abajo a arriba.
 const double kWideLayout = 900;
 
+/// Degradé del encabezado: 0 es el azul de arriba y 1 el fondo de la página.
+/// Baja por la barra (0 a 0,15) y el buscador (hasta 0,3), y termina detrás del contenido.
+Color headerShade(double t) => Color.lerp(AppColors.header, AppColors.fondo, t)!;
+
+BoxDecoration headerGradient(Color from, Color to) => BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [from, to]),
+    );
+
 /// Margen lateral que centra el contenido con un ancho máximo de 1200.
 double pageMargin(double width) => width >= kWideLayout ? math.max(32, (width - 1200) / 2) : 16;
 

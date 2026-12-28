@@ -73,28 +73,18 @@ class FeaturedMovie extends StatelessWidget {
     );
   }
 
-  /// Funde un borde de la imagen con el fondo.
+  /// Vuelve transparente un borde de la imagen, para que se funda con lo que tenga detrás.
   Widget _fade(Widget child, Alignment from, Alignment to) {
-    return Stack(
-      fit: StackFit.expand,
-      clipBehavior: Clip.none,
-      children: [
-        child,
-        // Un píxel más grande: si no, asoma una línea en el borde de la imagen
-        Positioned.fill(
-          left: -1,
-          bottom: -1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: from,
-                end: to,
-                colors: [AppColors.fondo, AppColors.fondo.withValues(alpha: 0)],
-              ),
-            ),
-          ),
-        ),
-      ],
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: LinearGradient(
+        begin: from,
+        end: to,
+        colors: const [Colors.transparent, Colors.black],
+      ).createShader,
+      // La máscara sobra un píxel: si no, asoma una línea en el borde de la imagen
+      child: Padding(
+          padding: EdgeInsets.only(left: from.x < 0 ? 1 : 0, bottom: from.y > 0 ? 1 : 0), child: child),
     );
   }
 
