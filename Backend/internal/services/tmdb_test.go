@@ -39,7 +39,7 @@ func TestSearchTMDBMovies_Success(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/search/movie", r.URL.Path)
 		assert.Equal(t, "test-key", r.URL.Query().Get("api_key"))
-		assert.Equal(t, "test query", r.URL.Query().Get("query"))
+		assert.Equal(t, "Lilo & Stitch #2", r.URL.Query().Get("query"))
 		assert.Equal(t, "es-ES", r.URL.Query().Get("language"))
 
 		w.Header().Set("Content-Type", "application/json")
@@ -51,7 +51,7 @@ func TestSearchTMDBMovies_Success(t *testing.T) {
 	os.Setenv("TMDB_BASE_URL", server.URL)
 	config.Init()
 
-	movies, err := SearchTMDBMovies("test query")
+	movies, err := SearchTMDBMovies("Lilo & Stitch #2")
 
 	require.NoError(t, err)
 	require.Len(t, movies, 1)

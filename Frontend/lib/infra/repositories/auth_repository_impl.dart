@@ -62,6 +62,15 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<List<MovieEntity>> getTrendingMovies() async {
+    try {
+      return await _dataSource.getTrendingMovies();
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
+  }
+
+  @override
   Future<void> toggleFavoriteMovie(MovieEntity movie) async {
     try {
       await _dataSource.toggleFavoriteMovie(movie);

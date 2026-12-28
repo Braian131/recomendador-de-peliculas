@@ -176,7 +176,8 @@ class _PosterImage extends ConsumerWidget {
                       try {
                         await toggleFavoriteUsecase(movieId, movie.favorite);
                         ref.invalidate(movieDetailProvider(movieId));
-                        ref.invalidate(homeProvider);
+                        ref.read(homeProvider.notifier).refresh();
+                        ref.invalidate(trendingProvider);
                         ref.invalidate(favoritesProvider);
                       } catch (e) {
                         if (context.mounted) {

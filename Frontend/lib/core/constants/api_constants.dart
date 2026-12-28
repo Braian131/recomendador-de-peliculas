@@ -3,7 +3,8 @@ abstract class ApiConstants {
 
   static const String registerEndpoint = '/users/register';
   static const String loginEndpoint = '/users/login';
-  static const String searchEndpoint = '/search?q=';
+  static const String searchEndpoint = '/search';
+  static const String trendingEndpoint = '/trending';
   static const String favoritesPostEndpoint = '/favorites';
   static const String favoritesGetEndpoint = '/favorites';
   static const String recommendationsPostEndpoint = '/recommendations';
