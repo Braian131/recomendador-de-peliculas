@@ -42,6 +42,8 @@ void main() {
       expect(find.text('2016'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Sin estrenar'), 200, scrollable: find.byType(Scrollable).last);
       expect(find.text('0,0'), findsNothing, reason: 'sin votos no se muestra puntaje');
+      await tester.scrollUntilVisible(find.bySemanticsLabel('TMDB'), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.textContaining('not endorsed or certified by TMDB', skipOffstage: false), findsOneWidget);
     }, variant: _computadora);
   }
 

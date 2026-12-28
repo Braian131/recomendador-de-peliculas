@@ -42,6 +42,41 @@ class SliverHeading extends StatelessWidget {
   }
 }
 
+/// Créditos de TMDB. Sus condiciones piden el logo sin modificar y el aviso con este texto.
+class SliverCredits extends StatelessWidget {
+  final double margin;
+
+  const SliverCredits({super.key, required this.margin});
+
+  @override
+  Widget build(BuildContext context) {
+    const style = TextStyle(fontSize: 14, color: AppColors.textoSecundario);
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(margin, 32, margin, 32),
+      sliver: SliverToBoxAdapter(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: const Text('Créditos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(height: 12),
+            Image.asset('assets/tmdb.png', width: 120, semanticLabel: 'TMDB'),
+            const SizedBox(height: 12),
+            const Text('Los datos y las imágenes de las películas son de TMDB.', style: style),
+            const Text(
+              'This product uses the TMDB API but is not endorsed or certified by TMDB.',
+              locale: Locale('en'),
+              style: style,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Aviso centrado que ocupa lo que queda de la pantalla.
 class SliverMessage extends StatelessWidget {
   final IconData icon;
