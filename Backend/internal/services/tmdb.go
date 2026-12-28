@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
-	"strings"
 
 	"microservicio-peliculas/internal/config"
 )
@@ -15,9 +15,13 @@ import (
 var ErrMissingTMDBKey = errors.New("TMDB_API_KEY no configurada")
 
 type TMDBMovie struct {
-	ID     int    `json:"id"`
-	Title  string `json:"title"`
-	PosterPath string `json:"poster_path,omitempty"`
+	ID           int     `json:"id"`
+	Title        string  `json:"title"`
+	PosterPath   string  `json:"poster_path"`
+	BackdropPath string  `json:"backdrop_path"`
+	Overview     string  `json:"overview"`
+	ReleaseDate  string  `json:"release_date"`
+	VoteAverage  float64 `json:"vote_average"`
 }
 
 type MovieDetails struct {
@@ -43,37 +47,44 @@ func getClient() *http.Client {
 }
 
 func SearchTMDBMovies(query string) ([]TMDBMovie, error) {
+	return listTMDBMovies("/search/movie", url.Values{"query": {query}})
+}
+
+// GetTrendingTMDBMovies devuelve las películas en tendencia de la semana.
+func GetTrendingTMDBMovies() ([]TMDBMovie, error) {
+	return listTMDBMovies("/trending/movie/week", url.Values{})
+}
+
+func listTMDBMovies(path string, params url.Values) ([]TMDBMovie, error) {
 	apiKey := os.Getenv("TMDB_API_KEY")
 	if apiKey == "" {
 		return nil, ErrMissingTMDBKey
 	}
+	query := params.Get("query")
+	params.Set("api_key", apiKey)
+	params.Set("language", "es-ES")
 
-	formattedQuery := strings.ReplaceAll(query, " ", "+")
-	url := fmt.Sprintf("%s/search/movie?api_key=%s&query=%s&language=es-ES", config.Cfg.TMDBBaseURL, apiKey, formattedQuery)
-
-	req, err := http.NewRequest("GET", url, nil)
+	resp, err := getClient().Get(config.Cfg.TMDBBaseURL + path + "?" + params.Encode())
 	if err != nil {
-		slog.Error("search_tmdb_movies_request_error", "query", query, "error", err)
-		return nil, err
-	}
-
-	client := getClient()
-	resp, err := client.Do(req)
-	if err != nil {
-		slog.Error("search_tmdb_movies_http_error", "query", query, "error", err)
+		slog.Error("list_tmdb_movies_http_error", "path", path, "query", query, "error", err)
 		return nil, err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		slog.Error("list_tmdb_movies_status_error", "path", path, "query", query, "status", resp.StatusCode)
+		return nil, fmt.Errorf("TMDB respondió %d", resp.StatusCode)
+	}
 
 	var tmdbResult struct {
 		Results []TMDBMovie `json:"results"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&tmdbResult); err != nil {
-		slog.Error("search_tmdb_movies_decode_error", "query", query, "error", err)
+		slog.Error("list_tmdb_movies_decode_error", "path", path, "query", query, "error", err)
 		return nil, err
 	}
 
-	slog.Info("search_tmdb_movies_completed", "query", query, "results_count", len(tmdbResult.Results))
+	slog.Info("list_tmdb_movies_completed", "path", path, "query", query, "results_count", len(tmdbResult.Results))
 	return tmdbResult.Results, nil
 }
 

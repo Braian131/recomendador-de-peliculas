@@ -31,6 +31,8 @@ var (
 	groqMovies atomic.Value // []string
 	lockHeld   atomic.Bool
 
+	trendingStatus atomic.Int64
+
 	subscribedBeforeEnqueue atomic.Bool
 )
 
@@ -41,6 +43,11 @@ func fakeAPIs(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/search/movie" {
 		title := r.URL.Query().Get("query")
 		fmt.Fprintf(w, `{"results":[{"id":%d,"title":%q}]}`, tmdbIDs[title], title)
+		return
+	}
+	if r.URL.Path == "/trending/movie/week" {
+		w.WriteHeader(int(trendingStatus.Load()))
+		fmt.Fprint(w, `{"results":[{"id":10,"title":"Guardada","vote_average":7.5,"backdrop_path":"/f.jpg"},{"id":11,"title":"Sin guardar"}]}`)
 		return
 	}
 	for _, key := range mr.Keys() {
@@ -185,4 +192,33 @@ func TestTokensAreAcceptedWithoutJWTSecret(t *testing.T) {
 		r.ServeHTTP(w, req)
 		assert.Equal(t, http.StatusOK, w.Code, path)
 	}
+}
+
+func TestTrending(t *testing.T) {
+	user := newUser(t)
+	movie := models.Movie{TMDBID: 10, Title: "Guardada"}
+	require.NoError(t, config.DB.Create(&movie).Error)
+	require.NoError(t, config.DB.Create(&models.Favorite{UserID: user.ID, MovieID: movie.ID}).Error)
+
+	get := func(status int, userID any) *httptest.ResponseRecorder {
+		trendingStatus.Store(int64(status))
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodGet, "/trending", nil)
+		if userID != nil {
+			c.Set("user_id", userID)
+		}
+		Trending(c)
+		return w
+	}
+
+	w := get(http.StatusOK, user.ID)
+	assert.Equal(t, http.StatusOK, w.Code)
+	assert.JSONEq(t, `[
+		{"id":10,"title":"Guardada","poster_path":"","backdrop_path":"/f.jpg","overview":"","release_date":"","vote_average":7.5,"favorite":true},
+		{"id":11,"title":"Sin guardar","poster_path":"","backdrop_path":"","overview":"","release_date":"","vote_average":0,"favorite":false}
+	]`, w.Body.String())
+
+	assert.NotContains(t, get(http.StatusOK, nil).Body.String(), `"favorite":true`, "sin usuario no hay favoritos")
+	assert.Equal(t, http.StatusInternalServerError, get(http.StatusUnauthorized, nil).Code, "un error de TMDB no es una lista vacía")
 }

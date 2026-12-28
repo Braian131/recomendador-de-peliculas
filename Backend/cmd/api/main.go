@@ -90,18 +90,11 @@ func main() {
 			return
 		}
 
-		response := make([]gin.H, len(movies))
-		for i, m := range movies {
-			response[i] = gin.H{
-				"id":          m.ID,
-				"title":       m.Title,
-				"poster_path": m.PosterPath,
-				"favorite":    m.IsFavorite,
-			}
-		}
-
-		c.JSON(http.StatusOK, response)
+		c.JSON(http.StatusOK, movies)
 	})
+
+	// Películas en tendencia de la semana (público, opcional auth para favorite)
+	r.GET("/trending", optionalAuth, handlers.Trending)
 
 	// Detalle de película por ID (público, opcional auth para favorite)
 	r.GET("/movies/:id", optionalAuth, func(c *gin.Context) {

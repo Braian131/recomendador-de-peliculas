@@ -1,30 +1,65 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:movie_app/domain/entities/movie_entity.dart';
+import 'package:movie_app/features/home/home_provider.dart';
 import 'package:movie_app/main.dart';
+import 'package:movie_app/widgets/poster_image.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  Future<void> pumpHome(WidgetTester tester, Size size, Future<List<MovieEntity>> Function() trending) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = size;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [trendingProvider.overrideWith((ref) => trending())],
+      child: const MyApp(),
+    ));
+    await tester.pumpAndSettle();
+  }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  final movies = [
+    MovieEntity(id: 1, title: 'La llegada', overview: 'Una lingüista…', releaseDate: '2016-11-10', voteAverage: 7.6),
+    MovieEntity(id: 2, title: 'Sin estrenar'),
+  ];
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  // Un desborde de texto o de layout también hace fallar estos tests
+  for (final size in const [Size(320, 640), Size(768, 1024), Size(1024, 768), Size(1440, 900)]) {
+    testWidgets('el inicio muestra la destacada y las tendencias a ${size.width.toInt()}', (tester) async {
+      await pumpHome(tester, size, () async => movies);
+
+      expect(find.text('Destacada de la semana'), findsOneWidget);
+      expect(find.text('La llegada'), findsOneWidget);
+      expect(find.text('7,6'), findsOneWidget);
+      expect(find.text('2016'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sin estrenar'), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.text('0,0'), findsNothing, reason: 'sin votos no se muestra puntaje');
+    });
+  }
+
+  testWidgets('en pantalla completa la portada no se recorta y el hover llena la barra', (tester) async {
+    await pumpHome(tester, const Size(1920, 1080), () async => movies);
+
+    final image = tester.getSize(find.byType(PosterImage).first);
+    expect(image.aspectRatio, closeTo(16 / 9, 0.01));
+    // 64 de la barra menos 1 de la línea que la separa
+    for (final label in ['Inicio', 'Favoritos', 'Iniciar sesión']) {
+      final button = find.descendant(of: find.widgetWithText(TextButton, label), matching: find.byType(InkWell));
+      expect(tester.getSize(button).height, 63, reason: label);
+    }
+  });
+
+  testWidgets('si fallan las tendencias, se puede reintentar', (tester) async {
+    var fails = true;
+    await pumpHome(tester, const Size(1024, 768), () async => fails ? throw 'sin conexión' : movies);
+    expect(find.textContaining('No se pudieron cargar las tendencias: sin conexión'), findsOneWidget);
+
+    fails = false;
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+    expect(find.text('La llegada'), findsOneWidget);
   });
 }
