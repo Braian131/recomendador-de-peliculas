@@ -32,8 +32,29 @@
   <title>MovieApp</title>
   <meta name="theme-color" content="#1D3B57">
   <link rel="manifest" href="manifest.json">
+  <!-- Pantalla de carga: se ve hasta que Flutter dibuja la app. Colores de app_colors.dart -->
+  <style>
+    html, body { margin: 0; background: #25282A; }
+    #carga {
+      position: fixed; inset: 0; z-index: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px;
+      background: linear-gradient(#1D3B57, #25282A 360px);
+      color: #ECEDEF; font: 700 36px Roboto, system-ui, sans-serif;
+    }
+    #carga b { color: #8CC8E8; font-weight: inherit; }
+    #carga i {
+      width: 28px; height: 28px; border: 3px solid #444A4D; border-top-color: #93C7C1;
+      border-radius: 50%; animation: girar 1s linear infinite;
+    }
+    @keyframes girar { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { #carga i { animation-duration: 4s; } }
+  </style>
 </head>
 <body>
+  <div id="carga" role="status" aria-label="Cargando MovieApp"><span><b>Movie</b>App</span><i></i></div>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('carga').remove(), { once: true });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
