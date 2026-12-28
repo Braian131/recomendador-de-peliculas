@@ -18,25 +18,25 @@ import (
 )
 
 type AppConfig struct {
-	Port                      string
-	DatabaseURL               string
-	RedisHost                 string
-	RedisPort                 string
-	JWTSecret                 string
-	GroqModel                 string
-	GroqTemperature           float64
-	CorsAllowedOrigins        []string
+	Port               string
+	DatabaseURL        string
+	RedisHost          string
+	RedisPort          string
+	JWTSecret          string
+	GroqModel          string
+	GroqTemperature    float64
+	CorsAllowedOrigins []string
 
 	// External API URLs (for testing)
 	GroqBaseURL string
 	TMDBBaseURL string
 
 	// Rate Limits
-	RateLimitLogin            int
-	RateLimitLoginWindow      time.Duration
-	RateLimitRegister         int
-	RateLimitRegisterWindow   time.Duration
-	RateLimitRecommendations  int
+	RateLimitLogin                 int
+	RateLimitLoginWindow           time.Duration
+	RateLimitRegister              int
+	RateLimitRegisterWindow        time.Duration
+	RateLimitRecommendations       int
 	RateLimitRecommendationsWindow time.Duration
 }
 
@@ -51,24 +51,24 @@ func Init() {
 	}
 
 	Cfg = &AppConfig{
-		Port:                       getEnv("PORT", "8080"),
-		DatabaseURL:                getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
-		RedisHost:                  getEnv("REDIS_HOST", "localhost"),
-		RedisPort:                  getEnv("REDIS_PORT", "6379"),
-		JWTSecret:                  getEnv("JWT_SECRET", rand.Text()),
-		GroqModel:                  getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
-		GroqTemperature:            getEnvFloat("GROQ_TEMPERATURE", 0.7),
-		CorsAllowedOrigins:         parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
+		Port:               getEnv("PORT", "8080"),
+		DatabaseURL:        getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
+		RedisHost:          getEnv("REDIS_HOST", "localhost"),
+		RedisPort:          getEnv("REDIS_PORT", "6379"),
+		JWTSecret:          getEnv("JWT_SECRET", rand.Text()),
+		GroqModel:          getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
+		GroqTemperature:    getEnvFloat("GROQ_TEMPERATURE", 0.7),
+		CorsAllowedOrigins: parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
 
-		RateLimitLogin:             getEnvInt("RATE_LIMIT_LOGIN", 10),
-		RateLimitLoginWindow:       getEnvDuration("RATE_LIMIT_LOGIN_WINDOW", time.Minute),
-		RateLimitRegister:          getEnvInt("RATE_LIMIT_REGISTER", 5),
-		RateLimitRegisterWindow:    getEnvDuration("RATE_LIMIT_REGISTER_WINDOW", time.Minute),
-		RateLimitRecommendations:   getEnvInt("RATE_LIMIT_RECOMMENDATIONS", 50),
+		RateLimitLogin:                 getEnvInt("RATE_LIMIT_LOGIN", 10),
+		RateLimitLoginWindow:           getEnvDuration("RATE_LIMIT_LOGIN_WINDOW", time.Minute),
+		RateLimitRegister:              getEnvInt("RATE_LIMIT_REGISTER", 5),
+		RateLimitRegisterWindow:        getEnvDuration("RATE_LIMIT_REGISTER_WINDOW", time.Minute),
+		RateLimitRecommendations:       getEnvInt("RATE_LIMIT_RECOMMENDATIONS", 50),
 		RateLimitRecommendationsWindow: getEnvDuration("RATE_LIMIT_RECOMMENDATIONS_WINDOW", time.Hour),
 
-		GroqBaseURL:  getEnv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
-		TMDBBaseURL:  getEnv("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
+		GroqBaseURL: getEnv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+		TMDBBaseURL: getEnv("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
 	}
 
 	dbURL := Cfg.DatabaseURL

@@ -126,4 +126,3 @@ func DeleteFavorite(userID uint, tmdbID int) error {
 
 	return db.Delete(&favorite).Error
 }
-
