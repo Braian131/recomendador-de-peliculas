@@ -21,15 +21,15 @@ type Movie struct {
 // El índice único ignora los borrados (soft delete) para poder volver a guardarlos.
 type Favorite struct {
 	gorm.Model
-	UserID  uint `gorm:"index;uniqueIndex:idx_favorites_user_movie,where:deleted_at IS NULL"`
-	MovieID uint `gorm:"index;not null;uniqueIndex:idx_favorites_user_movie,where:deleted_at IS NULL"`
+	UserID  uint  `gorm:"index;uniqueIndex:idx_favorites_user_movie,where:deleted_at IS NULL"`
+	MovieID uint  `gorm:"index;not null;uniqueIndex:idx_favorites_user_movie,where:deleted_at IS NULL"`
 	Movie   Movie `gorm:"foreignKey:MovieID"`
 }
 
 // Recommendation - películas recomendadas por LLM, persistidas en PostgreSQL
 type Recommendation struct {
 	gorm.Model
-	UserID  uint `gorm:"index"`
-	MovieID uint `gorm:"index;not null"`
+	UserID  uint  `gorm:"index"`
+	MovieID uint  `gorm:"index;not null"`
 	Movie   Movie `gorm:"foreignKey:MovieID"`
 }

@@ -37,7 +37,7 @@ func StartWorker() {
 
 		for {
 			select {
-case <-healthTicker.C:
+			case <-healthTicker.C:
 				performHealthCheck(rdb, db)
 			default:
 				processQueue(context.Background(), rdb, groqSvc, db)

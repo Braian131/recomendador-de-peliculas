@@ -84,7 +84,7 @@ func Register(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"token": tokenString,
+		"token":    tokenString,
 		"username": user.Username,
 	})
 }
