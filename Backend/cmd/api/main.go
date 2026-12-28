@@ -39,6 +39,7 @@ func main() {
 	// Middlewares globales
 	r.Use(middleware.RequestID())
 	r.Use(middleware.LoggingMiddleware())
+	r.Use(middleware.Recovery())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     config.Cfg.CorsAllowedOrigins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH"},

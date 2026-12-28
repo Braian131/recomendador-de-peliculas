@@ -77,7 +77,7 @@ func GetRecommendationHistory(userID uint) ([]RecommendationResponse, error) {
 		favoriteSet[id] = true
 	}
 
-	var response []RecommendationResponse
+	response := make([]RecommendationResponse, 0, len(recommendations))
 	for _, r := range recommendations {
 		response = append(response, RecommendationResponse{
 			ID:         r.ID,

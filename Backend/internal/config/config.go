@@ -115,7 +115,9 @@ func Init() {
 		panic("fallo al conectar a la base de datos después de " + string(rune('0'+maxRetries)) + " intentos: " + err.Error())
 	}
 
-	DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{})
+	if err := DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{}); err != nil {
+		log.Printf("Error migrando la base de datos: %v", err)
+	}
 
 	redisAddr := Cfg.RedisHost + ":" + Cfg.RedisPort
 	Rdb = redis.NewClient(&redis.Options{
