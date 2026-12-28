@@ -1,4 +1,4 @@
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 WORKDIR /app
 
 # Copy go modules and download dependencies
@@ -12,7 +12,7 @@ COPY internal/ ./internal/
 # Build the API binary pointing to cmd/api/main.go
 RUN go build -o main ./cmd/api/main.go
 
-FROM alpine:3.19
+FROM alpine:3.24
 WORKDIR /root/
 
 # Copy only the built binary from builder stage
