@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,27 @@ void main() {
     }, variant: _computadora);
   }
 
+  for (final size in const [Size(320, 640), Size(1440, 900)]) {
+    testWidgets('la carga reserva el lugar de la portada a ${size.width.toInt()}', (tester) async {
+      final response = Completer<List<MovieEntity>>();
+      await pumpHome(tester, size, () => response.future);
+      final heading = find.text('Tendencias de la semana', skipOffstage: false);
+      final loadingTop = tester.getTopLeft(heading).dy;
+
+      response.complete([
+        MovieEntity(
+            id: 1,
+            title: 'La llegada',
+            overview: 'Una lingüista intenta hablar con los visitantes. ' * 8,
+            releaseDate: '2016-11-10',
+            voteAverage: 7.6)
+      ]);
+      await tester.pumpAndSettle();
+      expect(find.text('La llegada'), findsOneWidget);
+      expect(tester.getTopLeft(heading).dy, closeTo(loadingTop, 60));
+    }, variant: _computadora);
+  }
+
   testWidgets('en pantalla completa la portada no se recorta y el hover llena la barra', (tester) async {
     await pumpHome(tester, const Size(1920, 1080), () async => movies);
 
@@ -56,9 +79,12 @@ void main() {
 
   testWidgets('al buscar después de bajar, la lista vuelve arriba', (tester) async {
     await pumpHome(tester, const Size(1024, 768), () async => movies);
-    double offset() => tester.state<ScrollableState>(
+    double offset() => tester
+        .state<ScrollableState>(
           find.descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable)).first,
-        ).position.pixels;
+        )
+        .position
+        .pixels;
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -150));
     await tester.pumpAndSettle();
     expect(offset(), greaterThan(0));

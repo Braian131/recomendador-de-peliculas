@@ -9,7 +9,10 @@ class PageFrame extends StatelessWidget {
   final Widget? bar;
   final Widget child;
 
-  const PageFrame({super.key, this.bar, required this.child});
+  /// Muestra una línea de progreso debajo de [bar].
+  final bool loading;
+
+  const PageFrame({super.key, this.bar, this.loading = false, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +58,17 @@ class PageFrame extends StatelessWidget {
                   child,
                   // Al scrollear, el contenido se difumina en vez de cortarse
                   _band(44, headerShade(bottom), headerShade(bottom + 0.1).withValues(alpha: 0)),
+                  if (loading)
+                    const Positioned(
+                      top: 10,
+                      left: 0,
+                      right: 0,
+                      child: LinearProgressIndicator(
+                        minHeight: 2,
+                        backgroundColor: Colors.transparent,
+                        semanticsLabel: 'Buscando…',
+                      ),
+                    ),
                 ],
               ),
             ),
