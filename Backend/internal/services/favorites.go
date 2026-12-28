@@ -127,15 +127,3 @@ func DeleteFavorite(userID uint, tmdbID int) error {
 	return db.Delete(&favorite).Error
 }
 
-func CheckIfFavorite(userID uint, tmdbID int) bool {
-	db := config.GetDB()
-	if db == nil {
-		return false
-	}
-	var count int64
-	db.Model(&models.Favorite{}).
-		Joins("JOIN movies ON movies.id = favorites.movie_id").
-		Where("favorites.user_id = ? AND movies.tmdb_id = ?", userID, tmdbID).
-		Count(&count)
-	return count > 0
-}

@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -17,16 +16,6 @@ import (
 	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/services"
 )
-
-type WorkerMetrics struct {
-	TotalProcessed  int64
-	TotalFailed     int64
-	TotalGroqErrors int64
-	TotalDbErrors   int64
-	PanicRecoveries int64
-}
-
-var metrics WorkerMetrics
 
 func StartWorker() {
 	go func() {
@@ -43,21 +32,15 @@ func StartWorker() {
 		groqSvc := services.NewGroqService()
 		db := config.GetDB()
 
-		ctx, cancel := context.WithCancel(context.Background())
-		defer cancel()
-
 		healthTicker := time.NewTicker(60 * time.Second)
 		defer healthTicker.Stop()
 
 		for {
 			select {
-case <-ctx.Done():
-			slog.Info("Worker shutdown signal received, stopping...")
-			return
-			case <-healthTicker.C:
+case <-healthTicker.C:
 				performHealthCheck(rdb, db)
 			default:
-				processQueue(ctx, rdb, groqSvc, db)
+				processQueue(context.Background(), rdb, groqSvc, db)
 			}
 		}
 	}()
@@ -70,10 +53,6 @@ func performHealthCheck(rdb *redis.Client, db *gorm.DB) {
 		result := db.Model(&models.Favorite{}).Count(&count)
 		if result.Error != nil {
 			slog.Error("DB health check failed", "error", result.Error)
-			newDB := config.GetDB()
-			if newDB != nil {
-				*db = *newDB
-			}
 		} else {
 			slog.Info("DB health check OK", "count", count)
 		}
@@ -81,10 +60,6 @@ func performHealthCheck(rdb *redis.Client, db *gorm.DB) {
 	if rdb != nil {
 		if err := rdb.Ping(context.Background()).Err(); err != nil {
 			slog.Error("Redis health check failed", "error", err)
-			newRdb := config.GetRedis()
-			if newRdb != nil {
-				*rdb = *newRdb
-			}
 		} else {
 			slog.Info("Redis health check OK")
 		}
@@ -135,7 +110,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	defer func() {
 		if r := recover(); r != nil {
 			slog.Error("PANIC recovered in processRecommendation", "job_id", jobID, "error", r)
-			atomic.AddInt64(&metrics.PanicRecoveries, 1)
 			failJob(rdb, jobID, "error generando recomendación")
 		}
 	}()
@@ -153,13 +127,11 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	if db != nil {
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
 			slog.Error("DB error getting favorites", "user_id", userID, "error", result.Error)
-			atomic.AddInt64(&metrics.TotalDbErrors, 1)
 			failJob(rdb, jobID, "error consultando la base de datos")
 			return
 		}
 	} else {
 		slog.Warn("DB is nil", "user_id", userID)
-		atomic.AddInt64(&metrics.TotalDbErrors, 1)
 		failJob(rdb, jobID, "base de datos no disponible")
 		return
 	}
@@ -168,7 +140,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	if db != nil {
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
 			slog.Error("DB error getting prior recommendations", "user_id", userID, "error", result.Error)
-			atomic.AddInt64(&metrics.TotalDbErrors, 1)
 			failJob(rdb, jobID, "error consultando la base de datos")
 			return
 		}
@@ -201,7 +172,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	}
 	if err != nil {
 		slog.Error("Groq error", "job_id", jobID, "error", err)
-		atomic.AddInt64(&metrics.TotalGroqErrors, 1)
 		failJob(rdb, jobID, "error consultando el modelo de IA")
 		return
 	}
@@ -211,7 +181,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	}
 	if err := json.Unmarshal([]byte(resultStr), &groqResult); err != nil {
 		slog.Error("Error parseando respuesta Groq", "job_id", jobID, "error", err, "result", resultStr)
-		atomic.AddInt64(&metrics.TotalGroqErrors, 1)
 		failJob(rdb, jobID, "respuesta inválida del modelo de IA")
 		return
 	}
@@ -245,7 +214,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 				}
 				if result := db.Create(&movie); result.Error != nil {
 					slog.Error("Error creando Movie", "movie_title", movieTitle, "error", result.Error)
-					atomic.AddInt64(&metrics.TotalDbErrors, 1)
 					continue
 				}
 			} else {
@@ -269,7 +237,6 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		if db != nil {
 			if result := db.Create(&recommendation); result.Error != nil {
 				slog.Error("Error persistiendo recommendation", "user_id", userID, "error", result.Error)
-				atomic.AddInt64(&metrics.TotalDbErrors, 1)
 				continue
 			}
 		}
@@ -289,5 +256,4 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		slog.Error("recomendación falló", "job_id", jobID, "error", "no se pudo procesar ninguna película")
 	}
 
-	atomic.AddInt64(&metrics.TotalProcessed, 1)
 }
