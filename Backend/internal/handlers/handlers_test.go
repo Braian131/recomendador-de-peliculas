@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -29,9 +30,11 @@ var (
 	mr         *miniredis.Miniredis
 	groqStatus atomic.Int64
 	groqMovies atomic.Value // []string
+	groqPrompt atomic.Value // string: último pedido recibido
 	lockHeld   atomic.Bool
 
 	trendingStatus atomic.Int64
+	detailStatus   atomic.Int64
 
 	subscribedBeforeEnqueue atomic.Bool
 )
@@ -50,6 +53,13 @@ func fakeAPIs(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `{"results":[{"id":10,"title":"Guardada","vote_average":7.5,"backdrop_path":"/f.jpg"},{"id":11,"title":"Sin guardar"}]}`)
 		return
 	}
+	if strings.HasPrefix(r.URL.Path, "/movie/") {
+		w.WriteHeader(int(detailStatus.Load()))
+		fmt.Fprint(w, `{"success":false,"status_message":"error"}`)
+		return
+	}
+	body, _ := io.ReadAll(r.Body)
+	groqPrompt.Store(string(body))
 	for _, key := range mr.Keys() {
 		if strings.HasPrefix(key, "lock:reco:") {
 			lockHeld.Store(true)
@@ -169,6 +179,71 @@ func TestRecommendationsNew_SkipsFavorites(t *testing.T) {
 
 	assert.Equal(t, http.StatusOK, w.Code)
 	assert.Contains(t, w.Body.String(), `"title":"Otra"`)
+}
+
+func TestRecommendationsNew_GeneralExcludesPriorRecommendations(t *testing.T) {
+	user := newUser(t)
+	w, _ := requestRecommendation(t, user.ID, http.StatusOK, "Nueva")
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.NotContains(t, groqPrompt.Load(), "Nueva")
+
+	w, _ = requestRecommendation(t, user.ID, http.StatusOK, "Otra")
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.Contains(t, groqPrompt.Load(), "Nueva")
+}
+
+func TestCreateFavorite_TMDBErrorSavesNothing(t *testing.T) {
+	user := newUser(t)
+	for tmdbStatus, want := range map[int]int{
+		http.StatusNotFound:           http.StatusBadRequest,
+		http.StatusServiceUnavailable: http.StatusInternalServerError,
+	} {
+		detailStatus.Store(int64(tmdbStatus))
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest(http.MethodPost, "/favorites", strings.NewReader(`{"tmdb_id":999}`))
+		c.Set("user_id", user.ID)
+		CreateFavorite(c)
+		assert.Equal(t, want, w.Code, "TMDB respondió %d", tmdbStatus)
+	}
+
+	var favorites, movies int64
+	config.DB.Model(&models.Favorite{}).Where("user_id = ?", user.ID).Count(&favorites)
+	config.DB.Model(&models.Movie{}).Where("tmdb_id IN ?", []int{0, 999}).Count(&movies)
+	assert.Zero(t, favorites)
+	assert.Zero(t, movies)
+}
+
+func register(username, password string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	body, _ := json.Marshal(map[string]string{"username": username, "password": password})
+	c.Request = httptest.NewRequest(http.MethodPost, "/users/register", strings.NewReader(string(body)))
+	Register(c)
+	return w
+}
+
+func TestRegister_DuplicateUsername(t *testing.T) {
+	require.Equal(t, http.StatusOK, register("repetido", "secreto1").Code)
+
+	w := register("repetido", "secreto1")
+	assert.Equal(t, http.StatusConflict, w.Code)
+	assert.NotContains(t, w.Body.String(), "token")
+}
+
+func TestRegister_DBErrorReturnsNoToken(t *testing.T) {
+	require.NoError(t, config.DB.Exec("CREATE TRIGGER falla_alta BEFORE INSERT ON users WHEN NEW.username = 'falla' BEGIN SELECT RAISE(FAIL, 'falla simulada'); END").Error)
+	defer config.DB.Exec("DROP TRIGGER falla_alta")
+
+	w := register("falla", "secreto1")
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.NotContains(t, w.Body.String(), "token")
+}
+
+func TestRegister_PasswordByteLimit(t *testing.T) {
+	assert.Equal(t, http.StatusOK, register("limite-72", strings.Repeat("a", 72)).Code)
+	assert.Equal(t, http.StatusBadRequest, register("limite-73", strings.Repeat("a", 73)).Code)
+	assert.Equal(t, http.StatusBadRequest, register("limite-bytes", strings.Repeat("ñ", 37)).Code)
 }
 
 // Sin JWT_SECRET, los tokens emitidos deben ser aceptados por el middleware.

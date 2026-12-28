@@ -99,7 +99,7 @@ func Init() {
 	retryDelay := 3 * time.Second
 
 	for attempt := 1; attempt <= maxRetries; attempt++ {
-		DB, err = gorm.Open(dialector, &gorm.Config{})
+		DB, err = gorm.Open(dialector, &gorm.Config{TranslateError: true})
 		if err == nil {
 			log.Printf("Conexión a base de datos exitosa en intento %d", attempt)
 			break

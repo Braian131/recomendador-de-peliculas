@@ -189,7 +189,7 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 
 	if len(favorites) == 0 {
 		slog.Info("Usuario sin favoritos, usando recomendación general", "user_id", userID)
-		resultStr, err = groqSvc.GenerateGeneralRecommendation()
+		resultStr, err = groqSvc.GenerateGeneralRecommendation(excludedTitles)
 	} else {
 		var titlesForPrompt []string
 		for _, f := range favorites {

@@ -182,7 +182,7 @@ func TestGenerateGeneralRecommendation_MissingAPIKey(t *testing.T) {
 	defer os.Setenv("GROQ_API_KEY", "test-key")
 
 	svc := NewGroqService()
-	result, err := svc.GenerateGeneralRecommendation()
+	result, err := svc.GenerateGeneralRecommendation(nil)
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "GROQ_API_KEY no configurada")
@@ -218,7 +218,7 @@ func TestGenerateGeneralRecommendation_Success(t *testing.T) {
 
 	svc := NewGroqService()
 
-	result, err := svc.GenerateGeneralRecommendation()
+	result, err := svc.GenerateGeneralRecommendation(nil)
 
 	require.NoError(t, err)
 	assert.Contains(t, result, "General1")

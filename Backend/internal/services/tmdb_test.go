@@ -1,6 +1,8 @@
 package services
 
 import (
+	"bytes"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -189,6 +191,7 @@ func TestGetTMDBMovieByID_NotFound(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotFound)
+		w.Write([]byte(`{"success":false,"status_code":34,"status_message":"The resource you requested could not be found."}`))
 	}))
 	defer server.Close()
 
@@ -197,6 +200,23 @@ func TestGetTMDBMovieByID_NotFound(t *testing.T) {
 
 	movie, err := GetTMDBMovieByID(999)
 
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, ErrMovieNotFound)
 	assert.Nil(t, movie)
+}
+
+func TestTMDBConnectionErrorHidesAPIKey(t *testing.T) {
+	t.Setenv("TMDB_API_KEY", "clave-secreta")
+	oldCfg, oldLog := config.Cfg, slog.Default()
+	defer func() { config.Cfg = oldCfg; slog.SetDefault(oldLog) }()
+	config.Cfg = &config.AppConfig{TMDBBaseURL: "http://127.0.0.1:1"}
+	var logs bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+
+	_, searchErr := SearchTMDBMovies("test")
+	_, detailErr := GetTMDBMovieByID(1)
+
+	require.Error(t, searchErr)
+	require.Error(t, detailErr)
+	assert.NotEmpty(t, logs.String())
+	assert.NotContains(t, logs.String()+searchErr.Error()+detailErr.Error(), "clave-secreta")
 }

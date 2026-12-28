@@ -62,8 +62,8 @@ func AddFavorite(userID uint, tmdbID int) error {
 	}
 
 	tmdbMovie, err := GetTMDBMovieByID(tmdbID)
-	if err != nil || tmdbMovie == nil {
-		return ErrMovieNotFound
+	if err != nil {
+		return err
 	}
 
 	return db.Transaction(func(tx *gorm.DB) error {

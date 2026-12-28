@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -112,12 +113,12 @@ func main() {
 		}
 
 		movie, err := services.GetMovieDetails(userID, id)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
+		if errors.Is(err, services.ErrMovieNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
 			return
 		}
-		if movie == nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
 			return
 		}
 

@@ -16,6 +16,13 @@ func BuildRecommendationPrompt(favorites []string, excluded map[string]bool) str
 	return prompt
 }
 
-func BuildGeneralRecommendationPrompt() string {
-	return "Recomienda 3 películas populares, clásicas o aclamadas por la crítica que existan seguro en TMDB. Devuelve únicamente un JSON con el formato: {\"movies\": [\"Titulo1\", \"Titulo2\", \"Titulo3\"]}. No incluyas explicaciones ni texto adicional."
+func BuildGeneralRecommendationPrompt(excluded map[string]bool) string {
+	prompt := "Recomienda 3 películas populares, clásicas o aclamadas por la crítica que existan seguro en TMDB. Devuelve únicamente un JSON con el formato: {\"movies\": [\"Titulo1\", \"Titulo2\", \"Titulo3\"]}. No incluyas explicaciones ni texto adicional."
+	if len(excluded) > 0 {
+		prompt += "\nNo recomiendes ninguna de estas películas, que ya fueron recomendadas:\n"
+		for t := range excluded {
+			prompt += "- " + t + "\n"
+		}
+	}
+	return prompt
 }
