@@ -5,7 +5,7 @@ abstract class AppException implements Exception {
   AppException(this.message, [this.error]);
 
   @override
-  String toString() => 'AppException: $message';
+  String toString() => message;
 }
 
 class ServerException extends AppException {
@@ -28,6 +28,9 @@ class AuthException extends AppException {
 abstract class Failure {
   final String message;
   const Failure(this.message);
+
+  @override
+  String toString() => message;
 }
 
 class ServerFailure extends Failure {
