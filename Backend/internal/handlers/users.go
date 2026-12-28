@@ -9,7 +9,6 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/gin-gonic/gin"
-	"os"
 	"time"
 )
 
@@ -66,7 +65,7 @@ func Register(c *gin.Context) {
 	claims["username"] = user.Username
 	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
 
-	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	tokenString, err := token.SignedString([]byte(config.Cfg.JWTSecret))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
 		return
@@ -108,7 +107,7 @@ func Login(c *gin.Context) {
 	claims["username"] = user.Username
 	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
 
-	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	tokenString, err := token.SignedString([]byte(config.Cfg.JWTSecret))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
 		return

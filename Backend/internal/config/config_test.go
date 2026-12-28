@@ -11,6 +11,7 @@ import (
 
 func TestInit_LoadsDefaults(t *testing.T) {
 	os.Setenv("DATABASE_URL", "file:test_defaults.db?cache=shared")
+	os.Unsetenv("PORT")
 	os.Unsetenv("REDIS_HOST")
 	os.Unsetenv("REDIS_PORT")
 	os.Unsetenv("JWT_SECRET")
@@ -32,7 +33,11 @@ func TestInit_LoadsDefaults(t *testing.T) {
 
 	require.NotNil(t, DB)
 	require.NotNil(t, Rdb)
+	assert.Equal(t, "8080", Cfg.Port)
 	assert.NotEmpty(t, Cfg.JWTSecret)
+	firstSecret := Cfg.JWTSecret
+	Init()
+	assert.NotEqual(t, firstSecret, Cfg.JWTSecret, "sin JWT_SECRET la clave no debe ser fija")
 	assert.Equal(t, "es-ES", Cfg.TMDBLanguage)
 	assert.Equal(t, "openai/gpt-oss-20b", Cfg.GroqModel)
 	assert.Equal(t, 0.7, Cfg.GroqTemperature)
@@ -50,6 +55,8 @@ func TestInit_LoadsFromEnv(t *testing.T) {
 	os.Setenv("REDIS_HOST", "redis-host")
 	os.Setenv("REDIS_PORT", "6380")
 	os.Setenv("JWT_SECRET", "custom-secret")
+	os.Setenv("PORT", "9090")
+	defer os.Unsetenv("PORT")
 	os.Setenv("TMDB_API_KEY", "tmdb-key")
 	os.Setenv("GROQ_API_KEY", "groq-key")
 	os.Setenv("GROQ_MODEL", "custom-model")
@@ -81,6 +88,7 @@ func TestInit_LoadsFromEnv(t *testing.T) {
 	require.NotNil(t, DB)
 	require.NotNil(t, Rdb)
 	assert.Equal(t, "custom-secret", Cfg.JWTSecret)
+	assert.Equal(t, "9090", Cfg.Port)
 	assert.Equal(t, "en-US", Cfg.TMDBLanguage)
 	assert.Equal(t, "custom-model", Cfg.GroqModel)
 	assert.Equal(t, 0.5, Cfg.GroqTemperature)

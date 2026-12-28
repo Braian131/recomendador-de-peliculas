@@ -167,5 +167,8 @@ func main() {
 	r.GET("/recommendations", handlers.RecommendationsHistory)
 
 	// Arrancar servidor
-	r.Run(":8080")
+	if err := r.Run(":" + config.Cfg.Port); err != nil {
+		slog.Error("no se pudo iniciar el servidor", "error", err)
+		os.Exit(1)
+	}
 }
