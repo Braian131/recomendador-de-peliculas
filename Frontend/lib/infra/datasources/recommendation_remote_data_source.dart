@@ -36,7 +36,12 @@ class RecommendationRemoteDataSourceImpl
     try {
       final response = await _dio.get(
         ApiConstants.recommendationsNewEndpoint,
+        // El backend espera a la IA hasta 60 segundos
+        options: Options(receiveTimeout: const Duration(seconds: 70)),
       );
+      if (response.statusCode == 202) {
+        throw ServerException('está tardando más de lo normal, probá de nuevo en un rato');
+      }
       return MovieEntity.fromJson(response.data);
     } on DioException catch (e) {
       throw _mapDioException(e);

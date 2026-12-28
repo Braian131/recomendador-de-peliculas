@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:movie_app/core/theme/app_colors.dart';
 import 'package:movie_app/core/utils/image_utils.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
-import 'package:movie_app/features/home/movie_meta.dart';
+import 'package:movie_app/widgets/movie_meta.dart';
 import 'package:movie_app/widgets/poster_image.dart';
 
 /// Grilla de afiches para usar dentro de un CustomScrollView.
@@ -95,7 +95,7 @@ class _PosterTile extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 4),
-            MovieMeta(movie: movie),
+            MovieMeta(voteAverage: movie.voteAverage, releaseDate: movie.releaseDate),
           ],
         ),
         // Va encima del afiche para que se vean el foco y el mouse

@@ -59,27 +59,24 @@ class _MainShellState extends ConsumerState<MainShell> {
       body: isWide
           ? Column(
               children: [
-                Theme(data: appTheme, child: _buildTopBar()),
+                _buildTopBar(),
                 Expanded(child: widget.child),
               ],
             )
           : widget.child,
       bottomNavigationBar: isWide
           ? null
-          : Theme(
-              data: appTheme,
-              child: NavigationBar(
-                selectedIndex: _currentIndex,
-                onDestinationSelected: _onTap,
-                destinations: [
-                  for (final s in _sections)
-                    NavigationDestination(
-                      icon: Icon(s.icon),
-                      selectedIcon: Icon(s.activeIcon),
-                      label: s.label,
-                    ),
-                ],
-              ),
+          : NavigationBar(
+              selectedIndex: _currentIndex,
+              onDestinationSelected: _onTap,
+              destinations: [
+                for (final s in _sections)
+                  NavigationDestination(
+                    icon: Icon(s.icon),
+                    selectedIcon: Icon(s.activeIcon),
+                    label: s.label,
+                  ),
+              ],
             ),
     );
   }
@@ -149,17 +146,19 @@ class _MainShellState extends ConsumerState<MainShell> {
 }
 
 class AppBrand extends StatelessWidget {
-  const AppBrand({super.key});
+  final double fontSize;
+
+  const AppBrand({super.key, this.fontSize = 20});
 
   @override
   Widget build(BuildContext context) {
-    return const Text.rich(
-      TextSpan(
+    return Text.rich(
+      const TextSpan(
         text: 'Movie',
         style: TextStyle(color: AppColors.marca),
         children: [TextSpan(text: 'App', style: TextStyle(color: AppColors.texto))],
       ),
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w700),
     );
   }
 }

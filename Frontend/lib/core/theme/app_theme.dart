@@ -47,8 +47,12 @@ ThemeData _buildTheme() {
     textSelectionTheme: const TextSelectionThemeData(cursorColor: AppColors.resaltado),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(shape: shape, padding: padding).copyWith(
+        // Solo se deshabilita mientras carga, y el texto tiene que poder leerse
+        foregroundColor: const WidgetStatePropertyAll(AppColors.sobreAcento),
         backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.hovered) ? AppColors.acentoHover : AppColors.acento,
+          (states) => states.contains(WidgetState.hovered) && !states.contains(WidgetState.disabled)
+              ? AppColors.acentoHover
+              : AppColors.acento,
         ),
         side: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.focused) ? focusSide : null,
@@ -89,6 +93,22 @@ ThemeData _buildTheme() {
       hintStyle: const TextStyle(color: AppColors.textoSecundario),
       enabledBorder: inputBorder(const BorderSide(color: AppColors.bordeControl)),
       focusedBorder: inputBorder(focusSide),
+      errorBorder: inputBorder(const BorderSide(color: AppColors.error)),
+      focusedErrorBorder: inputBorder(const BorderSide(color: AppColors.error, width: 2)),
+      floatingLabelStyle: const TextStyle(color: AppColors.textoSecundario),
+      // Con un error, Flutter lo oscurece al pasar el mouse
+      suffixIconColor: AppColors.textoSecundario,
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.resaltado),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.superficie,
+      contentTextStyle: const TextStyle(fontSize: 14, color: AppColors.texto),
+      actionTextColor: AppColors.resaltado,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: const BorderSide(color: AppColors.bordeControl),
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.superficie,

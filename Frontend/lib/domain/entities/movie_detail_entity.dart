@@ -9,6 +9,8 @@ class MovieDetailEntity {
   final int runtime;
   final bool favorite;
   final String? posterPath;
+  final String? backdropPath;
+  final double voteAverage;
   final List<GenreEntity> genres;
 
   MovieDetailEntity({
@@ -20,6 +22,8 @@ class MovieDetailEntity {
     required this.runtime,
     required this.favorite,
     this.posterPath,
+    this.backdropPath,
+    this.voteAverage = 0,
     required this.genres,
   });
 
@@ -34,6 +38,8 @@ class MovieDetailEntity {
       runtime: json['runtime'] as int,
       favorite: json['favorite'] as bool,
       posterPath: json['poster_path'] as String?,
+      backdropPath: json['backdrop_path'] as String?,
+      voteAverage: (json['vote_average'] as num? ?? 0).toDouble(),
       genres: genresList.map((g) => GenreEntity.fromJson(g as Map<String, dynamic>)).toList(),
     );
   }
@@ -48,6 +54,8 @@ class MovieDetailEntity {
       'runtime': runtime,
       'favorite': favorite,
       'poster_path': posterPath,
+      'backdrop_path': backdropPath,
+      'vote_average': voteAverage,
       'genres': genres.map((g) => g.toJson()).toList(),
     };
   }
