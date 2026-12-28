@@ -19,11 +19,13 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/middleware"
 	"microservicio-peliculas/internal/models"
 	"microservicio-peliculas/internal/queue"
+	"microservicio-peliculas/internal/services"
 )
 
 var (
@@ -55,7 +57,7 @@ func fakeAPIs(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/movie/") {
 		w.WriteHeader(int(detailStatus.Load()))
-		fmt.Fprint(w, `{"success":false,"status_message":"error"}`)
+		fmt.Fprintf(w, `{"id":%s,"title":"Detalle"}`, strings.TrimPrefix(r.URL.Path, "/movie/"))
 		return
 	}
 	body, _ := io.ReadAll(r.Body)
@@ -212,6 +214,33 @@ func TestCreateFavorite_TMDBErrorSavesNothing(t *testing.T) {
 	config.DB.Model(&models.Movie{}).Where("tmdb_id IN ?", []int{0, 999}).Count(&movies)
 	assert.Zero(t, favorites)
 	assert.Zero(t, movies)
+}
+
+func TestEmptyListsAreArrays(t *testing.T) {
+	user := newUser(t)
+	for name, handler := range map[string]gin.HandlerFunc{"favoritos": ListFavorites, "historial": RecommendationsHistory} {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Set("user_id", user.ID)
+		handler(c)
+		assert.Equal(t, http.StatusOK, w.Code, name)
+		assert.Equal(t, "[]", w.Body.String(), name)
+	}
+}
+
+func TestFavoriteIsUniqueButCanBeAddedAgain(t *testing.T) {
+	user := newUser(t)
+	detailStatus.Store(http.StatusOK)
+	require.NoError(t, services.AddFavorite(user.ID, 500))
+	assert.ErrorIs(t, services.AddFavorite(user.ID, 500), services.ErrAlreadyFavorite)
+
+	var saved models.Favorite
+	require.NoError(t, config.DB.First(&saved, "user_id = ?", user.ID).Error)
+	duplicate := models.Favorite{UserID: user.ID, MovieID: saved.MovieID}
+	assert.ErrorIs(t, config.DB.Create(&duplicate).Error, gorm.ErrDuplicatedKey)
+
+	require.NoError(t, services.DeleteFavorite(user.ID, 500))
+	assert.NoError(t, services.AddFavorite(user.ID, 500), "un favorito borrado se puede volver a guardar")
 }
 
 func register(username, password string) *httptest.ResponseRecorder {
