@@ -27,10 +27,9 @@ type FavoritesService interface {
 }
 
 type RecommendationService interface {
-	RequestNewRecommendation(userID uint) (string, error)
+	RequestNewRecommendation(userID uint) (string, *redis.PubSub, error)
 	GetRecommendationHistory(userID uint) ([]RecommendationResponse, error)
 	GetRecommendationByJobID(jobID string, userID uint) (*RecommendationResponse, error)
-	ProcessRecommendationWorker(jobID string, userID uint)
 }
 
 type CacheService interface {

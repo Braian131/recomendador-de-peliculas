@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"microservicio-peliculas/internal/models"
 	"os"
 	"strconv"
@@ -17,6 +18,7 @@ import (
 )
 
 type AppConfig struct {
+	Port                      string
 	DatabaseURL               string
 	RedisHost                 string
 	RedisPort                 string
@@ -49,11 +51,17 @@ var Rdb *redis.Client
 var Cfg *AppConfig
 
 func Init() {
+	// Sin JWT_SECRET se usa una clave aleatoria: un valor fijo sería público y permitiría falsificar tokens.
+	if os.Getenv("JWT_SECRET") == "" {
+		log.Println("JWT_SECRET no configurada: se usa una clave temporal, las sesiones se pierden al reiniciar")
+	}
+
 	Cfg = &AppConfig{
+		Port:                       getEnv("PORT", "8080"),
 		DatabaseURL:                getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
 		RedisHost:                  getEnv("REDIS_HOST", "localhost"),
 		RedisPort:                  getEnv("REDIS_PORT", "6379"),
-		JWTSecret:                  getEnv("JWT_SECRET", "default-secret-change-in-production"),
+		JWTSecret:                  getEnv("JWT_SECRET", rand.Text()),
 		TMDBAPIKey:                 os.Getenv("TMDB_API_KEY"),
 		GROQAPIKey:                 os.Getenv("GROQ_API_KEY"),
 		GroqModel:                  getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),

@@ -18,13 +18,6 @@ import (
 	"microservicio-peliculas/internal/services"
 )
 
-type PubSubMessage struct {
-	JobID   string `json:"job_id"`
-	MovieID uint   `json:"movie_id,omitempty"`
-	Status  string `json:"status,omitempty"`
-	Error   string `json:"error,omitempty"`
-}
-
 type WorkerMetrics struct {
 	TotalProcessed  int64
 	TotalFailed     int64
@@ -131,12 +124,19 @@ func processQueue(ctx context.Context, rdb *redis.Client, groqSvc *services.Groq
 	processRecommendation(parts[1], uint(userIDUint), rdb, groqSvc, db)
 }
 
+// failJob marca el trabajo como fallido y avisa a quien lo espera.
+func failJob(rdb *redis.Client, jobID, reason string) {
+	rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour)
+	msgBytes, _ := json.Marshal(models.PubSubMessage{JobID: jobID, Status: "failed", Error: reason})
+	rdb.Publish(context.Background(), "reco_done:"+jobID, string(msgBytes))
+}
+
 func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc *services.GroqService, db *gorm.DB) {
 	defer func() {
 		if r := recover(); r != nil {
 			slog.Error("PANIC recovered in processRecommendation", "job_id", jobID, "error", r)
 			atomic.AddInt64(&metrics.PanicRecoveries, 1)
-			rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+			failJob(rdb, jobID, "error generando recomendación")
 		}
 	}()
 
@@ -144,23 +144,23 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	lockAcquired, lockErr := rdb.SetNX(context.Background(), lockKey, jobID, 5*time.Minute).Result()
 	if lockErr != nil || !lockAcquired {
 		slog.Warn("No se pudo adquirir lock", "user_id", userID, "job_id", jobID)
-		rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+		failJob(rdb, jobID, "ya hay una recomendación en curso")
 		return
 	}
-	defer rdb.Del(context.Background(), lockKey).Err()
+	defer rdb.Del(context.Background(), lockKey)
 
 	var favorites []models.Favorite
 	if db != nil {
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
 			slog.Error("DB error getting favorites", "user_id", userID, "error", result.Error)
 			atomic.AddInt64(&metrics.TotalDbErrors, 1)
-			rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+			failJob(rdb, jobID, "error consultando la base de datos")
 			return
 		}
 	} else {
 		slog.Warn("DB is nil", "user_id", userID)
 		atomic.AddInt64(&metrics.TotalDbErrors, 1)
-		rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+		failJob(rdb, jobID, "base de datos no disponible")
 		return
 	}
 
@@ -169,13 +169,15 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
 			slog.Error("DB error getting prior recommendations", "user_id", userID, "error", result.Error)
 			atomic.AddInt64(&metrics.TotalDbErrors, 1)
-			rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+			failJob(rdb, jobID, "error consultando la base de datos")
 			return
 		}
 	}
 
 	excludedTitles := make(map[string]bool)
+	favoriteTMDBIDs := make(map[int]bool)
 	for _, f := range favorites {
+		favoriteTMDBIDs[f.Movie.TMDBID] = true
 		excludedTitles[f.Movie.Title] = true
 	}
 	for _, r := range priorRecs {
@@ -200,7 +202,7 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	if err != nil {
 		slog.Error("Groq error", "job_id", jobID, "error", err)
 		atomic.AddInt64(&metrics.TotalGroqErrors, 1)
-		rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+		failJob(rdb, jobID, "error consultando el modelo de IA")
 		return
 	}
 
@@ -210,7 +212,7 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	if err := json.Unmarshal([]byte(resultStr), &groqResult); err != nil {
 		slog.Error("Error parseando respuesta Groq", "job_id", jobID, "error", err, "result", resultStr)
 		atomic.AddInt64(&metrics.TotalGroqErrors, 1)
-		rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
+		failJob(rdb, jobID, "respuesta inválida del modelo de IA")
 		return
 	}
 
@@ -229,6 +231,9 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 
 		tmdbMovie := tmdbMovies[0]
 		tmdbID := tmdbMovie.ID
+		if favoriteTMDBIDs[tmdbID] {
+			continue
+		}
 
 		var movie models.Movie
 		if db != nil {
@@ -275,15 +280,12 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 
 	if createdMovieID != 0 {
 		rdb.Set(context.Background(), "reco_status:"+jobID, "completed", 1*time.Hour).Err()
-		msg := PubSubMessage{JobID: jobID, MovieID: createdMovieID, Status: "completed"}
+		msg := models.PubSubMessage{JobID: jobID, MovieID: createdMovieID, Status: "completed"}
 		msgBytes, _ := json.Marshal(msg)
 		rdb.Publish(context.Background(), "reco_done:"+jobID, string(msgBytes)).Err()
 		slog.Info("recomendación completada", "job_id", jobID, "movie_id", createdMovieID)
 	} else {
-		rdb.Set(context.Background(), "reco_status:"+jobID, "failed", 1*time.Hour).Err()
-		msg := PubSubMessage{JobID: jobID, Status: "failed", Error: "no se pudo procesar ninguna película"}
-		msgBytes, _ := json.Marshal(msg)
-		rdb.Publish(context.Background(), "reco_done:"+jobID, string(msgBytes)).Err()
+		failJob(rdb, jobID, "no se pudo procesar ninguna película")
 		slog.Error("recomendación falló", "job_id", jobID, "error", "no se pudo procesar ninguna película")
 	}
 

@@ -41,20 +41,18 @@ func RecommendationsNew(c *gin.Context) {
 
 	userIDUint := userID.(uint)
 
-	jobID, err := services.RequestNewRecommendation(userIDUint)
+	jobID, pubsub, err := services.RequestNewRecommendation(userIDUint)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	defer pubsub.Close()
 
 	rdb := services.GetRedisClient()
 	if rdb == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "redis no disponible"})
 		return
 	}
-
-	pubsub := rdb.Subscribe(context.Background(), "reco_done:"+jobID)
-	defer pubsub.Close()
 
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -71,6 +69,10 @@ func RecommendationsNew(c *gin.Context) {
 					return
 				}
 				c.JSON(http.StatusOK, rec)
+				return
+			}
+			if status == "failed" {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando recomendación"})
 				return
 			}
 			c.JSON(http.StatusAccepted, gin.H{"status": "pending", "message": "procesando, intente nuevamente"})
