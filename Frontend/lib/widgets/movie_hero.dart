@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:movie_app/core/theme/app_colors.dart';
 import 'package:movie_app/core/theme/app_theme.dart';
 import 'package:movie_app/widgets/poster_image.dart';
 
@@ -8,14 +9,20 @@ class MovieHero extends StatelessWidget {
   final String? imageUrl;
   final double margin;
   final Widget child;
+  final bool _loading;
 
-  const MovieHero({super.key, required this.imageUrl, required this.margin, required this.child});
+  const MovieHero({super.key, required this.imageUrl, required this.margin, required this.child})
+      : _loading = false;
+
+  const MovieHero.loading({super.key, required this.margin, required this.child})
+      : imageUrl = null,
+        _loading = true;
 
   static double titleSize(BuildContext context) => MediaQuery.sizeOf(context).width < kWideLayout ? 30 : 44;
 
   @override
   Widget build(BuildContext context) {
-    final image = PosterImage(url: imageUrl);
+    final image = _loading ? const ColoredBox(color: AppColors.superficie) : PosterImage(url: imageUrl);
     final width = MediaQuery.sizeOf(context).width;
 
     if (width < kWideLayout) {

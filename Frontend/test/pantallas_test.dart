@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,11 +14,17 @@ import 'package:movie_app/domain/repositories/recommendation_repository_interfac
 import 'package:movie_app/features/movie_detail/movie_detail_providers.dart';
 import 'package:movie_app/main.dart';
 import 'package:movie_app/router.dart';
+import 'package:movie_app/widgets/poster_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _computadora = TargetPlatformVariant.only(TargetPlatform.windows);
 
 class _Auth implements AuthRepository {
+  final searches = <String, Completer<List<MovieEntity>>>{};
+
+  @override
+  Future<List<MovieEntity>> searchMovies(String query) => (searches[query] = Completer()).future;
+
   @override
   Future<UserEntity> login(String username, String password) async =>
       UserEntity(username: username, token: 't');
@@ -66,10 +74,12 @@ final _detail = MovieDetailEntity(
 
 void main() {
   late _Favorites favorites;
+  late _Auth auth;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     favorites = _Favorites();
+    auth = _Auth();
     router.go('/home');
   });
 
@@ -79,7 +89,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       overrides: [
-        authRepositoryProvider.overrideWithValue(_Auth()),
+        authRepositoryProvider.overrideWithValue(auth),
         favoriteRepositoryProvider.overrideWithValue(favorites),
         recommendationRepositoryProvider.overrideWithValue(_Recommendations()),
         movieDetailProvider.overrideWith((ref, id) async => _detail),
@@ -88,6 +98,41 @@ void main() {
     ));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('al buscar, la carga no salta y los resultados quedan hasta que llegan los nuevos',
+      (tester) async {
+    await pumpApp(tester, const Size(1024, 768));
+    Future<void> type(String query) async {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+    }
+
+    Rect firstPoster() =>
+        tester.getRect(find.descendant(of: find.byType(PosterGrid), matching: find.byType(ClipRRect)).first);
+    final bar = find.byType(LinearProgressIndicator);
+
+    await type('lle');
+    expect(find.text('Resultados para “lle”'), findsOneWidget);
+    expect(bar, findsNothing);
+    final loading = firstPoster();
+    auth.searches['lle']!.complete([
+      MovieEntity(id: 1, title: 'La llegada', releaseDate: '2016-11-10', voteAverage: 7.6),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('La llegada'), findsOneWidget);
+    expect(firstPoster().top, loading.top);
+    expect(firstPoster().height, closeTo(loading.height, 3));
+
+    await type('llega');
+    expect(find.text('La llegada'), findsOneWidget);
+    expect(bar, findsOneWidget);
+    auth.searches['llega']!.complete([MovieEntity(id: 2, title: 'Llegaron de noche')]);
+    await tester.pumpAndSettle();
+    expect(find.text('La llegada'), findsNothing);
+    expect(find.text('Llegaron de noche'), findsOneWidget);
+    expect(bar, findsNothing);
+  }, variant: _computadora);
 
   Future<void> login(WidgetTester tester) async {
     router.go('/auth/login');

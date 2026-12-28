@@ -43,7 +43,9 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
       return;
     }
 
-    state = const AsyncValue.loading();
+    // Con resultados en pantalla, se dejan hasta que lleguen los nuevos
+    const loading = AsyncLoading<List<MovieEntity>>();
+    state = (state.valueOrNull ?? []).isEmpty ? loading : loading.copyWithPrevious(state);
     await refresh();
   }
 

@@ -13,7 +13,8 @@ class PosterGrid extends StatelessWidget {
   final double margin;
   final void Function(MovieEntity)? onFavoriteTap;
 
-  const PosterGrid({super.key, required List<MovieEntity> this.movies, required this.margin, this.onFavoriteTap});
+  const PosterGrid(
+      {super.key, required List<MovieEntity> this.movies, required this.margin, this.onFavoriteTap});
 
   const PosterGrid.loading({super.key, required this.margin})
       : movies = null,
@@ -35,7 +36,7 @@ class PosterGrid extends StatelessWidget {
         itemBuilder: (context, i) => movies == null
             ? Semantics(
                 label: i == 0 ? 'Cargando películas…' : null,
-                child: const _PosterFrame(child: ColoredBox(color: AppColors.superficie)),
+                child: const _LoadingTile(),
               )
             : _PosterTile(
                 key: ValueKey(movies[i].id),
@@ -57,6 +58,36 @@ class _PosterFrame extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
       child: SizedBox.expand(child: child),
+    );
+  }
+}
+
+/// Ocupa lo mismo que [_PosterTile]: el afiche, el título y el puntaje.
+class _LoadingTile extends StatelessWidget {
+  const _LoadingTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Expanded(child: _PosterFrame(child: ColoredBox(color: AppColors.superficie))),
+        const SizedBox(height: 11),
+        _bar(0.8, 14),
+        const SizedBox(height: 10),
+        _bar(0.5, 12),
+        const SizedBox(height: 4),
+      ],
+    );
+  }
+
+  Widget _bar(double widthFactor, double height) {
+    return FractionallySizedBox(
+      widthFactor: widthFactor,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(color: AppColors.superficie, borderRadius: BorderRadius.circular(4)),
+      ),
     );
   }
 }
@@ -117,7 +148,9 @@ class _PosterTile extends StatelessWidget {
           right: 6,
           child: IconButton(
             onPressed: onFavoriteTap,
-            tooltip: movie.isFavorite ? 'Quitar ${movie.title} de favoritos' : 'Guardar ${movie.title} en favoritos',
+            tooltip: movie.isFavorite
+                ? 'Quitar ${movie.title} de favoritos'
+                : 'Guardar ${movie.title} en favoritos',
             style: IconButton.styleFrom(
               backgroundColor: AppColors.fondo.withValues(alpha: 0.8),
               foregroundColor: movie.isFavorite ? AppColors.resaltado : AppColors.texto,

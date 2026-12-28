@@ -79,6 +79,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         hint: 'Buscá una película por título…',
         onChanged: _onSearchChanged,
       ),
+      loading: _isSearching && ref.watch(homeProvider).isRefreshing,
       child: RefreshIndicator(
         onRefresh: _reload,
         child: CustomScrollView(
@@ -94,6 +95,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
     );
   }
+
+  Widget _trendingHeading(double margin) => SliverHeading('Tendencias de la semana', margin: margin);
 
   List<Widget> _buildTrending(double margin) {
     return ref.watch(trendingProvider).when(
@@ -118,7 +121,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   onFavoriteTap: () => _toggleFavorite(featured),
                 ),
               ),
-              SliverHeading('Tendencias de la semana', margin: margin),
+              _trendingHeading(margin),
               PosterGrid(
                 movies: [
                   for (final m in movies)
@@ -129,7 +132,11 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ];
           },
-          loading: () => [PosterGrid.loading(margin: margin)],
+          loading: () => [
+            SliverToBoxAdapter(child: FeaturedMovieLoading(margin: margin)),
+            _trendingHeading(margin),
+            PosterGrid.loading(margin: margin),
+          ],
           error: (error, _) =>
               [SliverMessage.error('No se pudieron cargar las tendencias', error, onRetry: _reload)],
         );
@@ -137,19 +144,21 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   List<Widget> _buildResults(double margin) {
     final query = _searchController.text.trim();
+    final heading = SliverHeading('Resultados para “$query”', margin: margin);
+    final loading = [heading, PosterGrid.loading(margin: margin)];
     return ref.watch(homeProvider).when(
           data: (movies) => [
             // La lista vacía también es el estado previo a la primera búsqueda
             if (movies.isEmpty && (_debounceTimer?.isActive ?? false))
-              PosterGrid.loading(margin: margin)
+              ...loading
             else if (movies.isEmpty)
               SliverMessage(Icons.search_off, 'No encontramos nada para “$query”. Probá con otro título.')
             else ...[
-              SliverHeading('Resultados para “$query”', margin: margin),
+              heading,
               PosterGrid(movies: movies, margin: margin, onFavoriteTap: _toggleFavorite),
             ],
           ],
-          loading: () => [PosterGrid.loading(margin: margin)],
+          loading: () => loading,
           error: (error, _) => [SliverMessage.error('No se pudo hacer la búsqueda', error, onRetry: _reload)],
         );
   }
