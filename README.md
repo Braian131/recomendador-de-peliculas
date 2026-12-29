@@ -4,6 +4,10 @@ Este repositorio contiene el código fuente de un sistema de recomendación de p
 
 El backend es una API monolítica con un worker en segundo plano, e integra un LLM (mediante la API de Groq) que genera recomendaciones a partir de las películas favoritas de cada usuario.
 
+![Inicio de la app, con la película destacada y las tendencias de la semana](docs/inicio.jpg)
+
+<img src="docs/para-vos.jpg" width="49%" alt="Pantalla Para vos, con las recomendaciones generadas"> <img src="docs/detalle.jpg" width="49%" alt="Detalle de Regreso al Futuro: Parte III">
+
 ## Arquitectura y Stack Tecnológico
 
 **Backend:**
