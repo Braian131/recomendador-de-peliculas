@@ -23,14 +23,15 @@ final _saving = <int>{};
 /// Ignora los toques repetidos mientras el pedido está en curso.
 /// [except] es la lista que hizo el cambio, que ya lo muestra.
 Future<void> changeFavorite(
-  BuildContext context,
-  WidgetRef ref, {
+  BuildContext context, {
   required int movieId,
   required String title,
   required Future<void> Function() send,
   ProviderOrFamily? except,
 }) async {
   if (!_saving.add(movieId)) return;
+  // El ref de la pantalla deja de servir si se cierra antes de la respuesta
+  final container = ProviderScope.containerOf(context, listen: false);
   try {
     await send();
   } catch (e) {
@@ -42,19 +43,20 @@ Future<void> changeFavorite(
   } finally {
     _saving.remove(movieId);
   }
-  if (context.mounted) _refreshFavorites(ref, movieId, except: except);
+  // Si la pantalla se cerró, su lista puede haberse vuelto a pedir antes del cambio
+  _refreshFavorites(container, movieId, except: context.mounted ? except : null);
 }
 
-void _refreshFavorites(WidgetRef ref, int movieId, {ProviderOrFamily? except}) {
+void _refreshFavorites(ProviderContainer container, int movieId, {ProviderOrFamily? except}) {
   for (final provider in <ProviderOrFamily>[
     trendingProvider,
     favoritesProvider,
     recommendationsProvider,
     movieDetailProvider(movieId),
   ]) {
-    if (provider != except) ref.invalidate(provider);
+    if (provider != except) container.invalidate(provider);
   }
-  ref.read(homeProvider.notifier).refresh();
+  container.read(homeProvider.notifier).refresh();
 }
 
 class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {

@@ -9,8 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
 import 'package:movie_app/core/network/dio_client.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/domain/entities/movie_detail_entity.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
+import 'package:movie_app/domain/repositories/movie_detail_repository_interface.dart';
 import 'package:movie_app/infra/datasources/auth_remote_data_source.dart';
 import 'package:movie_app/infra/datasources/favorite_remote_data_source.dart';
 import 'package:movie_app/infra/repositories/auth_repository_impl.dart';
@@ -48,16 +50,33 @@ class _Adapter implements HttpClientAdapter {
 }
 
 class _Auth implements AuthRepository {
+  bool saved = false;
+
   @override
   Future<List<MovieEntity>> getTrendingMovies() async =>
-      [MovieEntity(id: 1, title: 'Contacto'), MovieEntity(id: 2, title: 'Parásitos')];
+      [MovieEntity(id: 1, title: 'Contacto'), MovieEntity(id: 2, title: 'Parásitos', isFavorite: saved)];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _Detail implements MovieDetailRepository {
+  @override
+  Future<MovieDetailEntity> getMovieDetail(int movieId) async => MovieDetailEntity.fromJson({
+        'id': movieId,
+        'title': 'Parásitos',
+        'original_title': 'Parásitos',
+        'overview': '',
+        'release_date': '2019-05-30',
+        'runtime': 132,
+        'favorite': false,
+        'vote_average': 8.5,
+        'genres': [],
+      });
+}
+
 void main() {
-  Future<void> pumpHome(WidgetTester tester, _Adapter adapter) async {
+  Future<void> pumpHome(WidgetTester tester, _Adapter adapter, {_Auth? auth}) async {
     SharedPreferences.setMockInitialValues({'auth_token': _jwt()});
     final helper = SharedPreferencesHelper();
     await helper.init();
@@ -69,7 +88,8 @@ void main() {
     await tester.pumpWidget(ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(helper),
-        authRepositoryProvider.overrideWithValue(_Auth()),
+        authRepositoryProvider.overrideWithValue(auth ?? _Auth()),
+        movieDetailRepositoryProvider.overrideWithValue(_Detail()),
         favoriteRepositoryProvider.overrideWithValue(
             FavoriteRepositoryImpl(dataSource: FavoriteRemoteDataSourceImpl(dio: dio))),
       ],
@@ -95,6 +115,27 @@ void main() {
 
     expect(adapter.requests, 1);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('si se vuelve del detalle antes de la respuesta, el inicio muestra el favorito', (tester) async {
+    final response = Completer<ResponseBody>();
+    final auth = _Auth();
+    await pumpHome(tester, _Adapter((_) => response.future), auth: auth);
+    router.go('/movie/2');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Guardar en favoritos'));
+    await tester.pump(const Duration(milliseconds: 100));
+    router.go('/home');
+    await tester.pumpAndSettle();
+    expect(save, findsOneWidget);
+
+    auth.saved = true;
+    response.complete(ResponseBody.fromString('', 201));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+
+    expect(save, findsNothing);
   });
 
   testWidgets('si venció la sesión, ese es el aviso que queda', (tester) async {

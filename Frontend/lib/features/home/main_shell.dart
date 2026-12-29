@@ -26,7 +26,6 @@ class _MainShellState extends ConsumerState<MainShell> {
       icon: Icons.local_movies_outlined,
       activeIcon: Icons.local_movies
     ),
-    (route: '/profile', label: 'Perfil', icon: Icons.person_outline, activeIcon: Icons.person),
   ];
 
   @override
@@ -163,16 +162,35 @@ class AppBrand extends StatelessWidget {
   }
 }
 
-/// Entrar o crear cuenta; con sesión iniciada, cerrarla.
+/// Entrar o crear cuenta; con sesión iniciada, el usuario y cerrarla.
 class AccountActions extends ConsumerWidget {
   const AccountActions({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(authProvider).isAuthenticated) {
-      return TextButton(
-        onPressed: () => ref.read(authProvider.notifier).logout(),
-        child: const Text('Cerrar sesión'),
+    final auth = ref.watch(authProvider);
+    if (auth.isAuthenticated) {
+      final isWide = MediaQuery.sizeOf(context).width >= kWideLayout;
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ConstrainedBox(
+              // Un nombre largo se recorta para no empujar el botón
+              constraints: BoxConstraints(maxWidth: isWide ? 200 : 96),
+              child: Text(
+                auth.user?.username ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: AppColors.textoSecundario),
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: () => ref.read(authProvider.notifier).logout(),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
       );
     }
     return Wrap(

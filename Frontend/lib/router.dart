@@ -8,7 +8,6 @@ import 'package:movie_app/features/favorites/favorites_page.dart';
 import 'package:movie_app/features/home/home_page.dart';
 import 'package:movie_app/features/home/main_shell.dart';
 import 'package:movie_app/features/movie_detail/movie_detail_page.dart';
-import 'package:movie_app/features/profile/profile_page.dart';
 import 'package:movie_app/features/recommendations/recommendations_page.dart';
 
 final _authChangeNotifier = _AuthChangeNotifier();
@@ -51,11 +50,6 @@ final GoRouter router = GoRouter(
           builder: (context, state) => const RecommendationsPage(),
         ),
         GoRoute(
-          path: '/profile',
-          name: 'profile',
-          builder: (context, state) => const ProfilePage(),
-        ),
-        GoRoute(
           path: '/movie/:id',
           name: 'movieDetail',
           redirect: (context, state) =>
@@ -73,7 +67,7 @@ final GoRouter router = GoRouter(
     final authState = container.read(authProvider);
     final loggedIn = authState.isAuthenticated;
     final location = state.matchedLocation;
-    final isProtected = ['/favorites', '/recommendations', '/profile']
+    final isProtected = ['/favorites', '/recommendations']
         .any((p) => location.startsWith(p));
 
     if (!loggedIn && isProtected) return '/auth/login';

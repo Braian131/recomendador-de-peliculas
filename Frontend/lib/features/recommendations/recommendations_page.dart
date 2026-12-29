@@ -39,7 +39,6 @@ class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
 
   Future<void> _toggleFavorite(MovieEntity movie) => changeFavorite(
         context,
-        ref,
         movieId: movie.id,
         title: movie.title,
         send: () => ref.read(recommendationsProvider.notifier).toggleFavorite(movie),

@@ -11,7 +11,8 @@ final trendingProvider = FutureProvider<List<MovieEntity>>((ref) {
   return ref.watch(authRepositoryProvider).getTrendingMovies();
 });
 
-final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
+/// Resultados de la búsqueda, o null si todavía no hubo ninguna.
+final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>?>>((ref) {
   final searchUsecase = ref.watch(searchUsecaseProvider);
   final favoriteRepository = ref.watch(favoriteRepositoryProvider);
   return HomeStateNotifier(
@@ -20,28 +21,30 @@ final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<Mo
   );
 });
 
-class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
+class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>?>> {
   final SearchUsecase _searchUsecase;
   final FavoriteRepository _favoriteRepository;
   String _query = '';
+
+  /// La búsqueda que se ve en pantalla, que puede ser anterior a la que está en curso.
+  String shownQuery = '';
 
   HomeStateNotifier({
     required SearchUsecase searchUsecase,
     required FavoriteRepository favoriteRepository,
   })  : _searchUsecase = searchUsecase,
         _favoriteRepository = favoriteRepository,
-        super(const AsyncValue.data([]));
+        super(const AsyncValue.data(null));
 
   Future<void> searchMovies(String query) async {
     _query = query.trim();
     if (_query.isEmpty) {
-      state = const AsyncValue.data([]);
+      state = const AsyncValue.data(null);
       return;
     }
 
-    // Con resultados en pantalla, se dejan hasta que lleguen los nuevos
-    const loading = AsyncLoading<List<MovieEntity>>();
-    state = (state.valueOrNull ?? []).isEmpty ? loading : loading.copyWithPrevious(state);
+    // Lo que mostró la búsqueda anterior se deja hasta que llegue la nueva
+    state = const AsyncLoading<List<MovieEntity>?>().copyWithPrevious(state);
     await refresh();
   }
 
@@ -52,7 +55,10 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
 
     final results = await AsyncValue.guard(() => _searchUsecase(query));
     // Una respuesta vieja no debe pisar la búsqueda actual
-    if (mounted && query == _query) state = results;
+    if (mounted && query == _query) {
+      shownQuery = query;
+      state = results;
+    }
   }
 
   Future<void> toggleFavorite(MovieEntity movie) async {
@@ -72,7 +78,7 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
   void _setFavorite(int id, bool isFavorite) {
     if (!mounted) return;
     state = state.whenData(
-      (movies) => [for (final m in movies) m.id == id ? m.copyWith(isFavorite: isFavorite) : m],
+      (movies) => movies?.map((m) => m.id == id ? m.copyWith(isFavorite: isFavorite) : m).toList(),
     );
   }
 }
