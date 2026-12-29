@@ -28,17 +28,17 @@ func Register(c *gin.Context) {
 	}
 
 	if len(input.Username) < 3 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "username debe tener mínimo 3 caracteres"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "el usuario debe tener al menos 3 caracteres"})
 		return
 	}
 	if len(input.Password) < 6 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "password debe tener mínimo 6 caracteres"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "la contraseña debe tener al menos 6 caracteres"})
 		return
 	}
 
 	// bcrypt no admite más de 72 bytes
 	if len(input.Password) > 72 {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "password demasiado larga: máximo 72 bytes"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "la contraseña es demasiado larga"})
 		return
 	}
 
@@ -63,7 +63,7 @@ func Register(c *gin.Context) {
 
 	if err := db.Create(&user).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
-			c.JSON(http.StatusConflict, gin.H{"error": "username ya existe"})
+			c.JSON(http.StatusConflict, gin.H{"error": "el usuario ya existe"})
 			return
 		}
 		slog.Error("error creando usuario", "error", err)

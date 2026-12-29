@@ -26,19 +26,29 @@ El backend es una API monolítica con un worker en segundo plano, e integra un L
 
 ```mermaid
 flowchart LR
-    F[Cliente Flutter] <-->|HTTP + JWT| A[API en Go]
-    A <--> P[(PostgreSQL)]
-    A -->|búsqueda y detalles| T[TMDB]
-    A -->|1. encola el trabajo| R[(Redis)]
-    R -->|2. entrega el trabajo| W[Worker]
-    W -->|3. pide títulos| G[Groq]
-    W -->|4. busca la película| T
-    W -->|5. guarda el resultado| P
-    W -->|6. avisa que terminó| R
-    R -->|7. notifica| A
+    App["App Flutter"]
+
+    subgraph Backend["Backend en Go"]
+        direction LR
+        API["API"] -->|encola el pedido| Cola[("Cola en Redis")]
+        Cola --> Worker["Worker"]
+    end
+
+    App <--> API
+    Worker -->|pide un título| Groq["Groq (LLM)"]
+    Worker -->|busca la película| TMDB["TMDB"]
+    Worker -->|guarda el resultado| DB[("PostgreSQL")]
+
+    classDef app fill:#1D3B57,stroke:#8CC8E8,color:#FFFFFF
+    classDef externo fill:#B0303F,stroke:#C03B4B,color:#FFFFFF
+    classDef datos fill:#313638,stroke:#93C7C1,color:#FFFFFF
+    class App,API,Worker app
+    class Groq,TMDB externo
+    class Cola,DB datos
+    style Backend fill:transparent,stroke:#7E9DB5
 ```
 
-La API y el worker corren en el mismo proceso. La petición del cliente queda abierta hasta que el worker avisa que terminó, con un máximo de 60 segundos.
+La API encola el pedido y lo deja abierto. El worker, que corre en el mismo proceso, le pide un título a Groq según los favoritos del usuario, busca la película en TMDB, la guarda y avisa por Redis. Ahí la API le responde a la app; si pasan 60 segundos sin resultado, devuelve un error.
 
 ---
 

@@ -11,6 +11,7 @@ services:
     environment:
       - PORT=${PORT}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - GIN_TRUSTED_PROXIES=${GIN_TRUSTED_PROXIES:-}
       - TMDB_API_KEY=${TMDB_API_KEY}
       - GROQ_API_KEY=${GROQ_API_KEY}
       - GROQ_MODEL=${GROQ_MODEL}
