@@ -28,11 +28,4 @@ class UserEntity {
       return null;
     }
   }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'username': username,
-      'token': token,
-    };
-  }
 }

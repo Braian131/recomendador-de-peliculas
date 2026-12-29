@@ -77,8 +77,6 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
     await _sharedPreferences.clearToken();
     state = const AuthState.unauthenticated();
   }
-
-  bool get isLoggedIn => state.isAuthenticated;
 }
 
 class AuthState {

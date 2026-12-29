@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:movie_app/core/constants/api_constants.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 
 typedef TokenGetter = String? Function();
 
@@ -33,11 +34,27 @@ Dio createDioClient({TokenGetter? tokenGetter}) {
         }
         handler.next(error);
       },
-      onResponse: (Response<dynamic> response, ResponseInterceptorHandler handler) {
-        handler.next(response);
-      },
     ),
   );
 
   return dio;
+}
+
+/// Usa el mensaje de la API; si no hay, uno que se entienda en pantalla.
+Exception mapDioException(DioException e) {
+  final statusCode = e.response?.statusCode;
+  final data = e.response?.data;
+  final message = data is Map ? data['message'] ?? data['error'] : null;
+
+  if (statusCode == 401) return AuthException('${message ?? 'la sesión no es válida'}');
+  if (e.response != null) {
+    return ServerException('${message ?? 'el servidor respondió con un error ($statusCode)'}', e, statusCode);
+  }
+  return switch (e.type) {
+    DioExceptionType.connectionTimeout ||
+    DioExceptionType.receiveTimeout ||
+    DioExceptionType.sendTimeout =>
+      NetworkException('el servidor tardó demasiado en responder', e),
+    _ => NetworkException('no se pudo conectar con el servidor', e),
+  };
 }

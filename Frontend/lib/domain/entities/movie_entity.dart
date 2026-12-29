@@ -19,15 +19,6 @@ class MovieEntity {
     this.voteAverage = 0,
   });
 
-  factory MovieEntity.fromMap(Map<String, dynamic> map) {
-    return MovieEntity(
-      id: map['id'] as int,
-      title: map['title'] as String,
-      posterPath: map['poster_path'] as String?,
-      isFavorite: map['favorite'] as bool,
-    );
-  }
-
   factory MovieEntity.favoriteFromMap(Map<String, dynamic> map) {
     return MovieEntity(
       id: map['tmdb_id'] as int,
@@ -48,15 +39,6 @@ class MovieEntity {
       releaseDate: json['release_date'] as String? ?? '',
       voteAverage: (json['vote_average'] as num? ?? 0).toDouble(),
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'poster_path': posterPath,
-      'isFavorite': isFavorite,
-    };
   }
 
   MovieEntity copyWith({

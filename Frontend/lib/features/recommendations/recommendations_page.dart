@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/core/theme/app_colors.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
@@ -29,21 +30,21 @@ class _RecommendationsPageState extends ConsumerState<RecommendationsPage> {
             : 'Te recomendamos “${movie.title}”.',
       );
     } catch (e) {
-      if (mounted) SnackbarService.showError('No se pudo generar la recomendación: $e.');
+      // Si venció la sesión, ya se avisó al cerrarla
+      if (mounted && e is! AuthFailure) SnackbarService.showError('No se pudo generar la recomendación: $e.');
     } finally {
       if (mounted) setState(() => _isRequesting = false);
     }
   }
 
-  Future<void> _toggleFavorite(MovieEntity movie) async {
-    try {
-      await ref.read(recommendationsProvider.notifier).toggleFavorite(movie);
-    } catch (e) {
-      SnackbarService.showError('No se pudo actualizar “${movie.title}”: $e. Probá de nuevo.');
-      return;
-    }
-    if (mounted) refreshFavorites(ref, movie.id, except: recommendationsProvider);
-  }
+  Future<void> _toggleFavorite(MovieEntity movie) => changeFavorite(
+        context,
+        ref,
+        movieId: movie.id,
+        title: movie.title,
+        send: () => ref.read(recommendationsProvider.notifier).toggleFavorite(movie),
+        except: recommendationsProvider,
+      );
 
   @override
   Widget build(BuildContext context) {

@@ -20,22 +20,22 @@ class RecommendationRemoteDataSourceImpl
   Future<List<MovieEntity>> getRecommendations() async {
     try {
       final response = await _dio.get(
-        ApiConstants.recommendationsGetEndpoint,
+        ApiConstants.recommendationsEndpoint,
       );
       final data = response.data;
       if (data == null) return [];
       final List<dynamic> list = data;
       return list.map((json) => MovieEntity.fromJson(json)).toList();
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
   @override
   Future<MovieEntity> getNewRecommendation() async {
     try {
-      final response = await _dio.get(
-        ApiConstants.recommendationsNewEndpoint,
+      final response = await _dio.post(
+        ApiConstants.recommendationsEndpoint,
         // El backend espera a la IA hasta 60 segundos
         options: Options(receiveTimeout: const Duration(seconds: 70)),
       );
@@ -44,33 +44,7 @@ class RecommendationRemoteDataSourceImpl
       }
       return MovieEntity.fromJson(response.data);
     } on DioException catch (e) {
-      throw _mapDioException(e);
-    }
-  }
-
-  Exception _mapDioException(DioException e) {
-    final statusCode = e.response?.statusCode;
-    final message = e.response?.data?['message'] ?? e.response?.data?['error'] ?? e.message ?? 'Error desconocido';
-    
-    switch (statusCode) {
-      case 401:
-        return AuthException(message);
-      case 400:
-      case 404:
-      case 409:
-      case 422:
-      case 500:
-      case 502:
-      case 503:
-        return ServerException(message, e, statusCode);
-      default:
-        if (e.type == DioExceptionType.connectionTimeout ||
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.sendTimeout ||
-            e.type == DioExceptionType.connectionError) {
-          return NetworkException(message, e);
-        }
-        return ServerException(message, e, statusCode);
+      throw mapDioException(e);
     }
   }
 }

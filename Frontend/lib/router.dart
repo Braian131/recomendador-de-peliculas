@@ -14,10 +14,6 @@ import 'package:movie_app/features/recommendations/recommendations_page.dart';
 final _authChangeNotifier = _AuthChangeNotifier();
 
 class _AuthChangeNotifier extends ChangeNotifier {
-  _AuthChangeNotifier() {
-    // We'll listen to auth changes via the provider in the app
-  }
-
   void notifyAuthChanged() {
     notifyListeners();
   }
