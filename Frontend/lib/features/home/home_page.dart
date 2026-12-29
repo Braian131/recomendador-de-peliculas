@@ -52,7 +52,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     }
     await changeFavorite(
       context,
-      ref,
       movieId: movie.id,
       title: movie.title,
       send: () => _isSearching
@@ -68,6 +67,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     });
 
     final margin = pageMargin(MediaQuery.sizeOf(context).width);
+    final search = ref.watch(homeProvider);
+    // Hasta que responda la primera búsqueda se dejan las tendencias
+    final waiting = search.valueOrNull == null && !search.hasError;
+    final showResults = _isSearching && !waiting;
 
     return PageFrame(
       bar: SearchPill(
@@ -75,17 +78,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         hint: 'Buscá una película por título…',
         onChanged: _onSearchChanged,
       ),
-      loading: _isSearching && ref.watch(homeProvider).isRefreshing,
+      loading: _isSearching && (waiting || search.isRefreshing),
       child: RefreshIndicator(
         onRefresh: _reload,
         child: CustomScrollView(
-          // Al empezar o borrar una búsqueda se vuelve arriba
-          key: ValueKey(_isSearching),
+          // Al mostrar o quitar los resultados se vuelve arriba
+          key: ValueKey(showResults),
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Baja el título de los resultados para que el degradé no lo tape
-            if (_isSearching) const SliverToBoxAdapter(child: SizedBox(height: 12)),
-            ...(_isSearching ? _buildResults(margin) : _buildTrending(margin)),
+            if (showResults) const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            ...(showResults ? _buildResults(margin) : _buildTrending(margin)),
             SliverCredits(margin: margin),
           ],
         ),
@@ -140,22 +143,18 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   List<Widget> _buildResults(double margin) {
-    final query = _searchController.text.trim();
-    final heading = SliverHeading('Resultados para “$query”', margin: margin);
-    final loading = [heading, PosterGrid.loading(margin: margin)];
+    final query = ref.read(homeProvider.notifier).shownQuery;
     return ref.watch(homeProvider).when(
           data: (movies) => [
-            // La lista vacía también es el estado previo a la primera búsqueda
-            if (movies.isEmpty && (_debounceTimer?.isActive ?? false))
-              ...loading
-            else if (movies.isEmpty)
+            if (movies == null || movies.isEmpty)
               SliverMessage(Icons.search_off, 'No encontramos nada para “$query”. Probá con otro título.')
             else ...[
-              heading,
+              SliverHeading('Resultados para “$query”', margin: margin),
               PosterGrid(movies: movies, margin: margin, onFavoriteTap: _toggleFavorite),
             ],
           ],
-          loading: () => loading,
+          // Mientras tanto se muestran las tendencias
+          loading: () => const [],
           error: (error, _) => [SliverMessage.error('No se pudo hacer la búsqueda', error, onRetry: _reload)],
         );
   }

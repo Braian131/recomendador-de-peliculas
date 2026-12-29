@@ -28,7 +28,6 @@ class MovieDetailPage extends ConsumerWidget {
     }
     await changeFavorite(
       context,
-      ref,
       movieId: movieId,
       title: movie.title,
       send: () => ref.read(toggleFavoriteUsecaseProvider)(movieId, movie.favorite),

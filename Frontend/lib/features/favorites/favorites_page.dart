@@ -28,7 +28,6 @@ class FavoritesPage extends ConsumerWidget {
 
   Future<void> _toggleFavorite(BuildContext context, WidgetRef ref, MovieEntity movie) => changeFavorite(
         context,
-        ref,
         movieId: movie.id,
         title: movie.title,
         send: () => ref.read(favoritesProvider.notifier).toggleFavorite(movie),

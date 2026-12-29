@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
+import 'package:movie_app/domain/usecases/search_usecase.dart';
 import 'package:movie_app/features/home/home_provider.dart';
 import 'package:movie_app/main.dart';
 import 'package:movie_app/widgets/poster_image.dart';
@@ -11,6 +13,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 // Se usa en todos: el tema se crea una sola vez, y en computadoras los botones son más compactos
 final _computadora = TargetPlatformVariant.only(TargetPlatform.windows);
+
+class _Search implements SearchUsecase {
+  @override
+  Future<List<MovieEntity>> call(String query) async => [MovieEntity(id: 3, title: 'Matrix')];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -20,7 +30,10 @@ void main() {
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
-      overrides: [trendingProvider.overrideWith((ref) => trending())],
+      overrides: [
+        trendingProvider.overrideWith((ref) => trending()),
+        searchUsecaseProvider.overrideWithValue(_Search()),
+      ],
       child: const MyApp(),
     ));
     await tester.pumpAndSettle();
@@ -92,9 +105,10 @@ void main() {
     expect(offset(), greaterThan(0));
 
     await tester.enterText(find.byType(TextField), 'matrix');
-    await tester.pump();
-    expect(offset(), 0);
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
+    expect(find.text('Resultados para “matrix”'), findsOneWidget);
+    expect(offset(), 0);
   }, variant: _computadora);
 
   testWidgets('si fallan las tendencias, se puede reintentar', (tester) async {
