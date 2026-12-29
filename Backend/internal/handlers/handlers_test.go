@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -33,6 +34,7 @@ var (
 	groqStatus atomic.Int64
 	groqMovies atomic.Value // []string
 	groqPrompt atomic.Value // string: último pedido recibido
+	groqWait   atomic.Value // func(): retiene la respuesta si está definida
 	lockHeld   atomic.Bool
 
 	trendingStatus atomic.Int64
@@ -66,6 +68,9 @@ func fakeAPIs(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(key, "lock:reco:") {
 			lockHeld.Store(true)
 		}
+	}
+	if wait, ok := groqWait.Load().(func()); ok && wait != nil {
+		wait()
 	}
 	w.WriteHeader(int(groqStatus.Load()))
 	content, _ := json.Marshal(map[string]any{"movies": groqMovies.Load()})
@@ -132,7 +137,7 @@ func requestRecommendation(t *testing.T, userID uint, status int, movies ...stri
 
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest(http.MethodGet, "/recommendations/new", nil)
+	c.Request = httptest.NewRequest(http.MethodPost, "/recommendations", nil)
 	c.Set("user_id", userID)
 
 	start := time.Now()
@@ -166,9 +171,50 @@ func TestRecommendationsNew_LockedUserIsReported(t *testing.T) {
 
 	w, elapsed := requestRecommendation(t, user.ID, http.StatusOK, "Nueva")
 
-	assert.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.Equal(t, http.StatusConflict, w.Code)
 	assert.Contains(t, w.Body.String(), "ya hay una recomendación en curso")
 	assert.Less(t, elapsed, 10*time.Second)
+}
+
+func TestRecommendationsNew_UsersDoNotWaitForEachOther(t *testing.T) {
+	arrived := make(chan struct{}, 2)
+	together := make(chan struct{})
+	groqWait.Store(func() {
+		arrived <- struct{}{}
+		select {
+		case <-together:
+		case <-time.After(5 * time.Second):
+		}
+	})
+	defer groqWait.Store((func())(nil))
+	groqStatus.Store(http.StatusInternalServerError)
+	groqMovies.Store([]string{})
+
+	var users []uint
+	for _, name := range []string{"simultaneo-1", "simultaneo-2"} {
+		user := models.User{Username: name, PasswordHash: "x"}
+		require.NoError(t, config.DB.Create(&user).Error)
+		users = append(users, user.ID)
+	}
+
+	var wg sync.WaitGroup
+	for _, id := range users {
+		wg.Go(func() {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/recommendations", nil)
+			c.Set("user_id", id)
+			RecommendationsNew(c)
+		})
+	}
+
+	<-arrived
+	select {
+	case <-arrived:
+	case <-time.After(3 * time.Second):
+		t.Error("el segundo pedido esperó a que terminara el primero")
+	}
+	close(together)
+	wg.Wait()
 }
 
 func TestRecommendationsNew_SkipsFavorites(t *testing.T) {

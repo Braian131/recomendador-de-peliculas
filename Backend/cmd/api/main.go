@@ -151,7 +151,7 @@ func main() {
 	r.Use(auth)
 
 	// Rate limiting para recomendaciones por usuario
-	r.GET("/recommendations/new", middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow), handlers.RecommendationsNew)
+	r.POST("/recommendations", middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow), handlers.RecommendationsNew)
 
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)
