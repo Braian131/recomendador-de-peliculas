@@ -137,7 +137,12 @@ Compilar los recursos web:
 
 ## Ejecución
 
-Las rutas parten de la carpeta `Frontend`.
+Las rutas parten de la carpeta `Frontend`. Si se descargó la release, parten de donde se extrajo cada archivo y cambian así:
+
+| Archivo | Carpeta |
+|---|---|
+| `linux.zip` | `linux/x64/release/bundle/` |
+| `web.zip` | `web/` |
 
 ### Plataforma Linux
 1. Ejecutar el binario generado:
