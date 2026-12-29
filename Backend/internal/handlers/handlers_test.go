@@ -41,6 +41,7 @@ var (
 	detailStatus   atomic.Int64
 
 	subscribedBeforeEnqueue atomic.Bool
+	lockHeldOnPublish       atomic.Bool
 )
 
 // tmdbIDs es el catálogo que responde el TMDB simulado.
@@ -79,7 +80,7 @@ func fakeAPIs(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// enqueueHook registra si ya había un suscriptor cuando se encoló el trabajo.
+// enqueueHook registra si ya había un suscriptor al encolar el trabajo y si seguía el bloqueo al avisar que terminó.
 type enqueueHook struct{}
 
 func (enqueueHook) DialHook(next redis.DialHook) redis.DialHook { return next }
@@ -90,6 +91,13 @@ func (enqueueHook) ProcessHook(next redis.ProcessHook) redis.ProcessHook {
 	return func(ctx context.Context, cmd redis.Cmder) error {
 		if cmd.Name() == "lpush" {
 			subscribedBeforeEnqueue.Store(len(mr.PubSubChannels("reco_done:*")) > 0)
+		}
+		if cmd.Name() == "publish" {
+			for _, key := range mr.Keys() {
+				if strings.HasPrefix(key, "lock:reco:") {
+					lockHeldOnPublish.Store(true)
+				}
+			}
 		}
 		return next(ctx, cmd)
 	}
@@ -222,6 +230,21 @@ func TestRecommendationsNew_UsersDoNotWaitForEachOther(t *testing.T) {
 	}
 	close(together)
 	wg.Wait()
+}
+
+// Si se avisa antes de sacar el bloqueo, un pedido inmediato del mismo usuario recibe un 409.
+func TestRecommendationsNew_UnlocksBeforeNotifying(t *testing.T) {
+	user := newUser(t)
+	lockHeldOnPublish.Store(false)
+
+	w, _ := requestRecommendation(t, user.ID, http.StatusOK, "Nueva")
+	require.Equal(t, http.StatusOK, w.Code)
+	assert.False(t, lockHeldOnPublish.Load(), "al terminar bien")
+
+	lockHeldOnPublish.Store(false)
+	w, _ = requestRecommendation(t, user.ID, http.StatusInternalServerError)
+	require.Equal(t, http.StatusInternalServerError, w.Code)
+	assert.False(t, lockHeldOnPublish.Load(), "al fallar")
 }
 
 func TestRecommendationsNew_SkipsFavorites(t *testing.T) {

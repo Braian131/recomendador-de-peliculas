@@ -101,13 +101,6 @@ func failJob(rdb *redis.Client, jobID, reason string) {
 }
 
 func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc *services.GroqService, db *gorm.DB) {
-	defer func() {
-		if r := recover(); r != nil {
-			slog.Error("PANIC recovered in processRecommendation", "job_id", jobID, "error", r)
-			failJob(rdb, jobID, "error generando recomendación")
-		}
-	}()
-
 	lockKey := "lock:reco:" + strconv.FormatUint(uint64(userID), 10)
 	lockAcquired, lockErr := rdb.SetNX(context.Background(), lockKey, jobID, 5*time.Minute).Result()
 	if lockErr != nil {
@@ -120,27 +113,47 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		failJob(rdb, jobID, services.ErrRecommendationInProgress.Error())
 		return
 	}
-	defer rdb.Del(context.Background(), lockKey)
+
+	movieID, reason := generateRecommendation(jobID, userID, groqSvc, db)
+
+	// Antes de avisar: si no, un pedido inmediato del mismo usuario encontraría el bloqueo
+	rdb.Del(context.Background(), lockKey)
+
+	if reason != "" {
+		failJob(rdb, jobID, reason)
+		return
+	}
+	rdb.Set(context.Background(), "reco_status:"+jobID, "completed", 1*time.Hour)
+	msgBytes, _ := json.Marshal(models.PubSubMessage{JobID: jobID, MovieID: movieID, Status: "completed"})
+	rdb.Publish(context.Background(), "reco_done:"+jobID, string(msgBytes))
+	slog.Info("recomendación completada", "job_id", jobID, "movie_id", movieID)
+}
+
+// generateRecommendation guarda una recomendación nueva y devuelve su película, o el motivo si no pudo.
+func generateRecommendation(jobID string, userID uint, groqSvc *services.GroqService, db *gorm.DB) (movieID uint, reason string) {
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("PANIC recovered in generateRecommendation", "job_id", jobID, "error", r)
+			movieID, reason = 0, "error generando recomendación"
+		}
+	}()
 
 	var favorites []models.Favorite
 	if db != nil {
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Find(&favorites); result.Error != nil {
 			slog.Error("DB error getting favorites", "user_id", userID, "error", result.Error)
-			failJob(rdb, jobID, "error consultando la base de datos")
-			return
+			return 0, "error consultando la base de datos"
 		}
 	} else {
 		slog.Warn("DB is nil", "user_id", userID)
-		failJob(rdb, jobID, "base de datos no disponible")
-		return
+		return 0, "base de datos no disponible"
 	}
 
 	var priorRecs []models.Recommendation
 	if db != nil {
 		if result := db.Preload("Movie").Where("user_id = ?", userID).Order("created_at DESC").Find(&priorRecs); result.Error != nil {
 			slog.Error("DB error getting prior recommendations", "user_id", userID, "error", result.Error)
-			failJob(rdb, jobID, "error consultando la base de datos")
-			return
+			return 0, "error consultando la base de datos"
 		}
 	}
 
@@ -175,8 +188,7 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		if errors.Is(err, services.ErrGroqRateLimited) {
 			reason = err.Error()
 		}
-		failJob(rdb, jobID, reason)
-		return
+		return 0, reason
 	}
 
 	var groqResult struct {
@@ -184,8 +196,7 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	}
 	if err := json.Unmarshal([]byte(resultStr), &groqResult); err != nil {
 		slog.Error("Error parseando respuesta Groq", "job_id", jobID, "error", err, "result", resultStr)
-		failJob(rdb, jobID, "respuesta inválida del modelo de IA")
-		return
+		return 0, "respuesta inválida del modelo de IA"
 	}
 
 	var createdMovieID uint
@@ -235,15 +246,9 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 		break
 	}
 
-	if createdMovieID != 0 {
-		rdb.Set(context.Background(), "reco_status:"+jobID, "completed", 1*time.Hour).Err()
-		msg := models.PubSubMessage{JobID: jobID, MovieID: createdMovieID, Status: "completed"}
-		msgBytes, _ := json.Marshal(msg)
-		rdb.Publish(context.Background(), "reco_done:"+jobID, string(msgBytes)).Err()
-		slog.Info("recomendación completada", "job_id", jobID, "movie_id", createdMovieID)
-	} else {
-		failJob(rdb, jobID, "no se pudo procesar ninguna película")
+	if createdMovieID == 0 {
 		slog.Error("recomendación falló", "job_id", jobID, "error", "no se pudo procesar ninguna película")
+		return 0, "no se pudo procesar ninguna película"
 	}
-
+	return createdMovieID, ""
 }
