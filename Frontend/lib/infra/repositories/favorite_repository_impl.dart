@@ -36,18 +36,4 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
       throw mapExceptionToFailure(e);
     }
   }
-
-  @override
-  Future<void> toggleFavorite(MovieEntity movie, List<MovieEntity> currentFavorites) async {
-    try {
-      final isFavorite = currentFavorites.any((m) => m.id == movie.id);
-      if (isFavorite) {
-        await _dataSource.removeFavorite(movie.id);
-      } else {
-        await _dataSource.addFavorite(movie);
-      }
-    } on Exception catch (e) {
-      throw mapExceptionToFailure(e);
-    }
-  }
 }

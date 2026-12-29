@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
-import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/domain/usecases/search_usecase.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -14,11 +13,9 @@ final trendingProvider = FutureProvider<List<MovieEntity>>((ref) {
 
 final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
   final searchUsecase = ref.watch(searchUsecaseProvider);
-  final authRepository = ref.watch(authRepositoryProvider);
   final favoriteRepository = ref.watch(favoriteRepositoryProvider);
   return HomeStateNotifier(
     searchUsecase: searchUsecase,
-    authRepository: authRepository,
     favoriteRepository: favoriteRepository,
   );
 });
@@ -30,7 +27,6 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
 
   HomeStateNotifier({
     required SearchUsecase searchUsecase,
-    required AuthRepository authRepository,
     required FavoriteRepository favoriteRepository,
   })  : _searchUsecase = searchUsecase,
         _favoriteRepository = favoriteRepository,
@@ -60,26 +56,23 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
   }
 
   Future<void> toggleFavorite(MovieEntity movie) async {
-    final currentMovies = state.value ?? [];
-    final index = currentMovies.indexWhere((m) => m.id == movie.id);
-    if (index == -1) return;
-
-    final currentMovie = currentMovies[index];
-    final isFavorite = currentMovie.isFavorite;
-    final updatedMovie = currentMovie.copyWith(isFavorite: !isFavorite);
-    final updatedMovies = [...currentMovies];
-    updatedMovies[index] = updatedMovie;
-    state = AsyncValue.data(updatedMovies);
-
+    _setFavorite(movie.id, !movie.isFavorite);
     try {
-      if (isFavorite) {
+      if (movie.isFavorite) {
         await _favoriteRepository.removeFavorite(movie.id);
       } else {
         await _favoriteRepository.addFavorite(movie);
       }
     } catch (e) {
-      state = AsyncValue.data(currentMovies);
+      _setFavorite(movie.id, movie.isFavorite);
       rethrow;
     }
+  }
+
+  void _setFavorite(int id, bool isFavorite) {
+    if (!mounted) return;
+    state = state.whenData(
+      (movies) => [for (final m in movies) m.id == id ? m.copyWith(isFavorite: isFavorite) : m],
+    );
   }
 }

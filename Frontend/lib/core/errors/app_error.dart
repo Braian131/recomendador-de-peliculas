@@ -13,10 +13,6 @@ class ServerException extends AppException {
   ServerException(super.message, [super.error, this.statusCode]);
 }
 
-class CacheException extends AppException {
-  CacheException(super.message, [super.error]);
-}
-
 class NetworkException extends AppException {
   NetworkException(super.message, [super.error]);
 }
@@ -38,10 +34,6 @@ class ServerFailure extends Failure {
   const ServerFailure(super.message, [this.statusCode]);
 }
 
-class CacheFailure extends Failure {
-  const CacheFailure(super.message);
-}
-
 class NetworkFailure extends Failure {
   const NetworkFailure(super.message);
 }
@@ -57,8 +49,6 @@ class UnknownFailure extends Failure {
 Failure mapExceptionToFailure(Exception exception) {
   if (exception is ServerException) {
     return ServerFailure(exception.message, exception.statusCode);
-  } else if (exception is CacheException) {
-    return CacheFailure(exception.message);
   } else if (exception is NetworkException) {
     return NetworkFailure(exception.message);
   } else if (exception is AuthException) {

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:movie_app/core/providers.dart';
-import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/core/theme/app_theme.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -51,18 +50,15 @@ class _HomePageState extends ConsumerState<HomePage> {
       context.push('/auth/login', extra: {'returnTo': 'home'});
       return;
     }
-    try {
-      if (_isSearching) {
-        await ref.read(homeProvider.notifier).toggleFavorite(movie);
-      } else {
-        await ref.read(toggleFavoriteUsecaseProvider)(movie.id, movie.isFavorite);
-      }
-    } catch (e) {
-      SnackbarService.showError('No se pudo actualizar “${movie.title}”: $e. Probá de nuevo.');
-      return;
-    }
-    if (!mounted) return;
-    refreshFavorites(ref, movie.id);
+    await changeFavorite(
+      context,
+      ref,
+      movieId: movie.id,
+      title: movie.title,
+      send: () => _isSearching
+          ? ref.read(homeProvider.notifier).toggleFavorite(movie)
+          : ref.read(toggleFavoriteUsecaseProvider)(movie.id, movie.isFavorite),
+    );
   }
 
   @override

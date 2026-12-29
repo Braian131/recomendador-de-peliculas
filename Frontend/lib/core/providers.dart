@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
-import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/domain/repositories/movie_detail_repository_interface.dart';
@@ -19,10 +18,6 @@ final sharedPreferencesProvider = Provider<SharedPreferencesHelper>((ref) {
   final helper = SharedPreferencesHelper();
   helper.init();
   return helper;
-});
-
-final snackbarServiceProvider = Provider<SnackbarService>((ref) {
-  return SnackbarService();
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

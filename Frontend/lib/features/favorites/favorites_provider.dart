@@ -1,5 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -14,9 +17,35 @@ final favoritesProvider =
   return FavoritesStateNotifier(repository: ref.watch(favoriteRepositoryProvider))..loadFavorites();
 });
 
-/// Actualiza las demás pantallas después de guardar o quitar un favorito.
+final _saving = <int>{};
+
+/// Guarda o quita un favorito con [send] y actualiza las demás pantallas.
+/// Ignora los toques repetidos mientras el pedido está en curso.
 /// [except] es la lista que hizo el cambio, que ya lo muestra.
-void refreshFavorites(WidgetRef ref, int movieId, {ProviderOrFamily? except}) {
+Future<void> changeFavorite(
+  BuildContext context,
+  WidgetRef ref, {
+  required int movieId,
+  required String title,
+  required Future<void> Function() send,
+  ProviderOrFamily? except,
+}) async {
+  if (!_saving.add(movieId)) return;
+  try {
+    await send();
+  } catch (e) {
+    // Si venció la sesión, ya se avisó al cerrarla
+    if (e is! AuthFailure) {
+      SnackbarService.showError('No se pudo actualizar “$title”: $e. Probá de nuevo.');
+    }
+    return;
+  } finally {
+    _saving.remove(movieId);
+  }
+  if (context.mounted) _refreshFavorites(ref, movieId, except: except);
+}
+
+void _refreshFavorites(WidgetRef ref, int movieId, {ProviderOrFamily? except}) {
   for (final provider in <ProviderOrFamily>[
     trendingProvider,
     favoritesProvider,
