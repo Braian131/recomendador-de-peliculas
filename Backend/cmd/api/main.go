@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -38,6 +39,7 @@ func main() {
 	// Middlewares globales
 	r.Use(middleware.RequestID())
 	r.Use(middleware.LoggingMiddleware())
+	r.Use(middleware.Recovery())
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     config.Cfg.CorsAllowedOrigins,
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "PATCH"},
@@ -90,18 +92,11 @@ func main() {
 			return
 		}
 
-		response := make([]gin.H, len(movies))
-		for i, m := range movies {
-			response[i] = gin.H{
-				"id":          m.ID,
-				"title":       m.Title,
-				"poster_path": m.PosterPath,
-				"favorite":    m.IsFavorite,
-			}
-		}
-
-		c.JSON(http.StatusOK, response)
+		c.JSON(http.StatusOK, movies)
 	})
+
+	// Películas en tendencia de la semana (público, opcional auth para favorite)
+	r.GET("/trending", optionalAuth, handlers.Trending)
 
 	// Detalle de película por ID (público, opcional auth para favorite)
 	r.GET("/movies/:id", optionalAuth, func(c *gin.Context) {
@@ -119,12 +114,12 @@ func main() {
 		}
 
 		movie, err := services.GetMovieDetails(userID, id)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
+		if errors.Is(err, services.ErrMovieNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
 			return
 		}
-		if movie == nil {
-			c.JSON(http.StatusNotFound, gin.H{"error": "película no encontrada"})
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "error obteniendo detalles de película"})
 			return
 		}
 
@@ -167,5 +162,8 @@ func main() {
 	r.GET("/recommendations", handlers.RecommendationsHistory)
 
 	// Arrancar servidor
-	r.Run(":8080")
+	if err := r.Run(":" + config.Cfg.Port); err != nil {
+		slog.Error("no se pudo iniciar el servidor", "error", err)
+		os.Exit(1)
+	}
 }

@@ -47,21 +47,6 @@ func (rl *RateLimiter) Allow(key string) bool {
 	return true
 }
 
-func (rl *RateLimiter) Middleware(keyPrefix string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		key := keyPrefix + ":" + c.ClientIP()
-		if !rl.Allow(key) {
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
-				"error":       "rate limit exceeded",
-				"message":     "demasiadas solicitudes, intente más tarde",
-				"retry_after": int(rl.window.Seconds()),
-			})
-			return
-		}
-		c.Next()
-	}
-}
-
 func UserRateLimit(limit int, window time.Duration) gin.HandlerFunc {
 	limiter := NewRateLimiter(limit, window)
 

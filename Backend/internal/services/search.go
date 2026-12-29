@@ -6,10 +6,8 @@ import (
 )
 
 type MovieResult struct {
-	ID          int
-	Title       string
-	PosterPath  string
-	IsFavorite  bool
+	TMDBMovie
+	IsFavorite bool `json:"favorite"`
 }
 
 func SearchMovies(userID *uint, query string) ([]MovieResult, error) {
@@ -17,36 +15,30 @@ func SearchMovies(userID *uint, query string) ([]MovieResult, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	var response []MovieResult
-	for _, m := range movies {
-		item := MovieResult{
-			ID:          m.ID,
-			Title:       m.Title,
-			PosterPath:  m.PosterPath,
-			IsFavorite:  false,
-		}
-
-		if userID != nil {
-			item.IsFavorite = CheckIfFavoriteInDB(*userID, m.ID)
-		}
-
-		response = append(response, item)
-	}
-
-	return response, nil
+	return withFavorites(userID, movies), nil
 }
 
-func GetMovieDetails(userID *uint, id int) (*MovieDetails, error) {
-	movie, err := GetTMDBMovieByID(id)
+func TrendingMovies(userID *uint) ([]MovieResult, error) {
+	movies, err := GetTrendingTMDBMovies()
 	if err != nil {
 		return nil, err
 	}
-	if movie == nil {
-		return nil, nil
-	}
+	return withFavorites(userID, movies), nil
+}
 
-	return movie, nil
+func withFavorites(userID *uint, movies []TMDBMovie) []MovieResult {
+	response := make([]MovieResult, len(movies))
+	for i, m := range movies {
+		response[i] = MovieResult{
+			TMDBMovie:  m,
+			IsFavorite: userID != nil && CheckIfFavoriteInDB(*userID, m.ID),
+		}
+	}
+	return response
+}
+
+func GetMovieDetails(userID *uint, id int) (*MovieDetails, error) {
+	return GetTMDBMovieByID(id)
 }
 
 func CheckIfFavoriteInDB(userID uint, tmdbID int) bool {

@@ -2,12 +2,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/services/snackbar_service.dart';
+import 'package:movie_app/core/theme/app_theme.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
 import 'package:movie_app/features/favorites/favorites_provider.dart';
+import 'package:movie_app/features/home/featured_movie.dart';
 import 'package:movie_app/features/home/home_provider.dart';
-import 'package:movie_app/features/movie_detail/movie_detail_providers.dart';
-import 'package:movie_app/widgets/movie_grid.dart';
+import 'package:movie_app/widgets/page_frame.dart';
+import 'package:movie_app/widgets/page_slivers.dart';
+import 'package:movie_app/widgets/poster_grid.dart';
 
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
@@ -20,10 +25,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   final _searchController = TextEditingController();
   Timer? _debounceTimer;
 
-  @override
-  void initState() {
-    super.initState();
-  }
+  bool get _isSearching => _searchController.text.trim().isNotEmpty;
 
   @override
   void dispose() {
@@ -33,159 +35,132 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   void _onSearchChanged(String query) {
+    setState(() {});
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 300), () {
+    _debounceTimer = Timer(Duration(milliseconds: query.isEmpty ? 0 : 300), () {
       ref.read(homeProvider.notifier).searchMovies(query);
     });
   }
 
-  void _handleFavoriteTap(MovieEntity movie) {
-    final loggedIn = ref.read(authProvider).isAuthenticated;
-    if (!loggedIn) {
-      context.push('/auth/login', extra: {'returnTo': 'home', 'movie': movie});
+  Future<void> _reload() => _isSearching
+      ? ref.read(homeProvider.notifier).searchMovies(_searchController.text)
+      : ref.refresh(trendingProvider.future);
+
+  Future<void> _toggleFavorite(MovieEntity movie) async {
+    if (!ref.read(authProvider).isAuthenticated) {
+      context.push('/auth/login', extra: {'returnTo': 'home'});
       return;
     }
-    final favorites = ref.read(favoritesProvider).value ?? [];
-    ref.read(homeProvider.notifier).toggleFavorite(movie, favorites);
-    ref.invalidate(movieDetailProvider(movie.id));
+    try {
+      if (_isSearching) {
+        await ref.read(homeProvider.notifier).toggleFavorite(movie);
+      } else {
+        await ref.read(toggleFavoriteUsecaseProvider)(movie.id, movie.isFavorite);
+      }
+    } catch (e) {
+      SnackbarService.showError('No se pudo actualizar “${movie.title}”: $e. Probá de nuevo.');
+      return;
+    }
+    if (!mounted) return;
+    refreshFavorites(ref, movie.id);
   }
 
   @override
   Widget build(BuildContext context) {
-    final authState = ref.watch(authProvider);
-    final homeState = ref.watch(homeProvider);
-    final loggedIn = authState.isAuthenticated;
-
-    ref.listen(authProvider, (previous, current) {
-      _debounceTimer?.cancel();
-      _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-        if (_searchController.text.isNotEmpty) {
-          ref.read(homeProvider.notifier).searchMovies(_searchController.text);
-        }
-      });
+    ref.listen(authProvider.select((auth) => auth.isAuthenticated), (_, __) {
+      ref.read(homeProvider.notifier).refresh();
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('MovieApp'),
-        actions: [
-          if (!loggedIn) ...[
-            TextButton(
-              onPressed: () => context.push('/auth/login'),
-              child: const Text('Iniciar sesión'),
-            ),
-            TextButton(
-              onPressed: () => context.push('/auth/register'),
-              child: const Text('Registrarse'),
-            ),
-          ] else ...[
-            IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: () => ref.read(authProvider.notifier).logout(),
-              tooltip: 'Cerrar sesión',
-            ),
-          ],
-        ],
+    final margin = pageMargin(MediaQuery.sizeOf(context).width);
+
+    return PageFrame(
+      bar: SearchPill(
+        controller: _searchController,
+        hint: 'Buscá una película por título…',
+        onChanged: _onSearchChanged,
       ),
-body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: 'Buscar películas...',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchController.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _searchController.clear();
-                            ref.read(homeProvider.notifier).searchMovies('');
-                          },
-                        )
-                      : null,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  filled: true,
-                  fillColor: Colors.grey[100],
-                ),
-                onChanged: _onSearchChanged,
-              ),
-            ),
-            Expanded(
-              child: homeState.when(
-                data: (movies) {
-                  if (_searchController.text.isEmpty) {
-                    return const Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.search, size: 64, color: Colors.grey),
-                          SizedBox(height: 16),
-                          Text(
-                            'Busca una película para empezar',
-                            style: TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  if (movies.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.movie_outlined, size: 64, color: Colors.grey),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Sin resultados para "${_searchController.text}"',
-                            style: const TextStyle(fontSize: 16, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                  return RefreshIndicator(
-                    onRefresh: () => ref.read(homeProvider.notifier).searchMovies(_searchController.text),
-                    child: SingleChildScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      child: MovieGrid(
-                        movies: movies,
-                        onFavoriteTap: _handleFavoriteTap,
-                        showFavoriteButton: true,
-                      ),
-                    ),
-                  );
-                },
-                loading: () => RefreshIndicator(
-                  onRefresh: () => ref.read(homeProvider.notifier).searchMovies(_searchController.text),
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    child: const MovieGridSkeleton(),
-                  ),
-                ),
-                error: (error, _) => Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                      const SizedBox(height: 16),
-                      Text('Error: $error', textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () => ref.read(homeProvider.notifier)
-                            .searchMovies(_searchController.text),
-                        child: const Text('Reintentar'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+      loading: _isSearching && ref.watch(homeProvider).isRefreshing,
+      child: RefreshIndicator(
+        onRefresh: _reload,
+        child: CustomScrollView(
+          // Al empezar o borrar una búsqueda se vuelve arriba
+          key: ValueKey(_isSearching),
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // Baja el título de los resultados para que el degradé no lo tape
+            if (_isSearching) const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            ...(_isSearching ? _buildResults(margin) : _buildTrending(margin)),
+            SliverCredits(margin: margin),
           ],
         ),
+      ),
     );
+  }
+
+  Widget _trendingHeading(double margin) => SliverHeading('Tendencias de la semana', margin: margin);
+
+  List<Widget> _buildTrending(double margin) {
+    return ref.watch(trendingProvider).when(
+          data: (movies) {
+            if (movies.isEmpty) {
+              return [
+                const SliverMessage(
+                  Icons.movie_outlined,
+                  'No hay tendencias por ahora. Buscá una película por título.',
+                )
+              ];
+            }
+            final featured = movies.firstWhere(
+              (m) => (m.backdropPath ?? '').isNotEmpty && m.overview.isNotEmpty,
+              orElse: () => movies.first,
+            );
+            return [
+              SliverToBoxAdapter(
+                child: FeaturedMovie(
+                  movie: featured,
+                  margin: margin,
+                  onFavoriteTap: () => _toggleFavorite(featured),
+                ),
+              ),
+              _trendingHeading(margin),
+              PosterGrid(
+                movies: [
+                  for (final m in movies)
+                    if (m.id != featured.id) m,
+                ],
+                margin: margin,
+                onFavoriteTap: _toggleFavorite,
+              ),
+            ];
+          },
+          loading: () => [
+            SliverToBoxAdapter(child: FeaturedMovieLoading(margin: margin)),
+            _trendingHeading(margin),
+            PosterGrid.loading(margin: margin),
+          ],
+          error: (error, _) =>
+              [SliverMessage.error('No se pudieron cargar las tendencias', error, onRetry: _reload)],
+        );
+  }
+
+  List<Widget> _buildResults(double margin) {
+    final query = _searchController.text.trim();
+    final heading = SliverHeading('Resultados para “$query”', margin: margin);
+    final loading = [heading, PosterGrid.loading(margin: margin)];
+    return ref.watch(homeProvider).when(
+          data: (movies) => [
+            // La lista vacía también es el estado previo a la primera búsqueda
+            if (movies.isEmpty && (_debounceTimer?.isActive ?? false))
+              ...loading
+            else if (movies.isEmpty)
+              SliverMessage(Icons.search_off, 'No encontramos nada para “$query”. Probá con otro título.')
+            else ...[
+              heading,
+              PosterGrid(movies: movies, margin: margin, onFavoriteTap: _toggleFavorite),
+            ],
+          ],
+          loading: () => loading,
+          error: (error, _) => [SliverMessage.error('No se pudo hacer la búsqueda', error, onRetry: _reload)],
+        );
   }
 }

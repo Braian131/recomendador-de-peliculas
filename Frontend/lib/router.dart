@@ -62,6 +62,8 @@ final GoRouter router = GoRouter(
         GoRoute(
           path: '/movie/:id',
           name: 'movieDetail',
+          redirect: (context, state) =>
+              int.tryParse(state.pathParameters['id']!) == null ? '/home' : null,
           builder: (context, state) {
             final movieId = int.parse(state.pathParameters['id']!);
             return MovieDetailPage(movieId: movieId);

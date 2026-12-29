@@ -3,14 +3,16 @@ import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/domain/repositories/recommendation_repository_interface.dart';
+import 'package:movie_app/features/auth/auth_provider.dart';
 
-final recommendationsProvider = StateNotifierProvider<RecommendationsStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
-  final repository = ref.watch(recommendationRepositoryProvider);
-  final favoriteRepository = ref.watch(favoriteRepositoryProvider);
+// Se pide al abrir la pantalla y de nuevo al cambiar de cuenta
+final recommendationsProvider =
+    StateNotifierProvider.autoDispose<RecommendationsStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
+  ref.watch(authProvider.select((auth) => auth.isAuthenticated));
   return RecommendationsStateNotifier(
-    repository: repository,
-    favoriteRepository: favoriteRepository,
-  );
+    repository: ref.watch(recommendationRepositoryProvider),
+    favoriteRepository: ref.watch(favoriteRepositoryProvider),
+  )..loadRecommendations();
 });
 
 class RecommendationsStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
@@ -22,54 +24,42 @@ class RecommendationsStateNotifier extends StateNotifier<AsyncValue<List<MovieEn
     required FavoriteRepository favoriteRepository,
   })  : _repository = repository,
         _favoriteRepository = favoriteRepository,
-        super(const AsyncValue.data([]));
+        super(const AsyncValue.loading());
 
   Future<void> loadRecommendations() async {
     state = const AsyncValue.loading();
-    try {
-      final recommendations = await _repository.getRecommendations();
-      state = AsyncValue.data(recommendations);
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack);
-    }
+    final recommendations = await AsyncValue.guard(_repository.getRecommendations);
+    if (mounted) state = recommendations;
   }
 
   Future<void> toggleFavorite(MovieEntity movie) async {
-    final currentMovies = state.value ?? [];
-    final index = currentMovies.indexWhere((m) => m.id == movie.id);
-    if (index == -1) return;
-
-    final currentMovie = currentMovies[index];
-    final isFavorite = currentMovie.isFavorite;
-    final updatedMovie = currentMovie.copyWith(isFavorite: !isFavorite);
-    final updatedMovies = [...currentMovies];
-    updatedMovies[index] = updatedMovie;
-    state = AsyncValue.data(updatedMovies);
-
+    _setFavorite(movie.id, !movie.isFavorite);
     try {
-      if (isFavorite) {
+      if (movie.isFavorite) {
         await _favoriteRepository.removeFavorite(movie.id);
       } else {
         await _favoriteRepository.addFavorite(movie);
       }
     } catch (e) {
-      state = AsyncValue.data(currentMovies);
+      _setFavorite(movie.id, movie.isFavorite);
       rethrow;
     }
   }
 
-  Future<void> getNewRecommendation() async {
-    final currentMovies = state.value ?? [];
-    try {
-      final newMovie = await _repository.getNewRecommendation();
+  void _setFavorite(int id, bool isFavorite) {
+    if (!mounted) return;
+    state = state.whenData(
+      (movies) => [for (final m in movies) m.id == id ? m.copyWith(isFavorite: isFavorite) : m],
+    );
+  }
 
-      // Deduplicate: don't add if already in list
-      if (currentMovies.any((m) => m.id == newMovie.id)) return;
-
-      final updatedMovies = [newMovie, ...currentMovies];
-      state = AsyncValue.data(updatedMovies);
-    } catch (e, stack) {
-      state = AsyncValue.error(e, stack);
-    }
+  /// Agrega una recomendación arriba de la lista. Devuelve null si ya estaba.
+  Future<MovieEntity?> getNewRecommendation() async {
+    final movie = await _repository.getNewRecommendation();
+    if (!mounted) return movie;
+    final movies = state.valueOrNull ?? [];
+    if (movies.any((m) => m.id == movie.id)) return null;
+    state = AsyncValue.data([movie, ...movies]);
+    return movie;
   }
 }
