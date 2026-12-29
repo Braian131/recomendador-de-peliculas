@@ -1,4 +1,5 @@
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/domain/entities/movie_detail_entity.dart';
 import 'package:movie_app/domain/repositories/movie_detail_repository_interface.dart';
 import 'package:movie_app/infra/datasources/movie_detail_remote_data_source.dart';
@@ -14,6 +15,10 @@ class MovieDetailRepositoryImpl implements MovieDetailRepository {
 
   @override
   Future<MovieDetailEntity> getMovieDetail(int movieId) async {
-    return await _remoteDataSource.getMovieDetail(movieId);
+    try {
+      return await _remoteDataSource.getMovieDetail(movieId);
+    } on Exception catch (e) {
+      throw mapExceptionToFailure(e);
+    }
   }
 }

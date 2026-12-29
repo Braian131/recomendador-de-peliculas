@@ -43,20 +43,4 @@ class MovieDetailEntity {
       genres: genresList.map((g) => GenreEntity.fromJson(g as Map<String, dynamic>)).toList(),
     );
   }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'title': title,
-      'original_title': originalTitle,
-      'overview': overview,
-      'release_date': releaseDate,
-      'runtime': runtime,
-      'favorite': favorite,
-      'poster_path': posterPath,
-      'backdrop_path': backdropPath,
-      'vote_average': voteAverage,
-      'genres': genres.map((g) => g.toJson()).toList(),
-    };
-  }
 }

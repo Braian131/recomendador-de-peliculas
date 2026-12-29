@@ -6,11 +6,14 @@ services:
     ports:
       - "${PORT}:${PORT}"
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       - PORT=${PORT}
       - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      - GIN_TRUSTED_PROXIES=${GIN_TRUSTED_PROXIES:-}
       - TMDB_API_KEY=${TMDB_API_KEY}
       - GROQ_API_KEY=${GROQ_API_KEY}
       - GROQ_MODEL=${GROQ_MODEL}
@@ -19,8 +22,8 @@ services:
       - TMDB_BASE_URL=${TMDB_BASE_URL}
       - DATABASE_URL=postgres://${DB_USER}:${DB_PASSWORD}@db:5432/${DB_NAME}?sslmode=disable
       - REDIS_HOST=${REDIS_HOST}
-      - REDIS_PORT=${REDIS_PORT}
-      - REDIS_URL=redis://redis:${REDIS_PORT}
+      # Puerto interno del contenedor; REDIS_PORT solo cambia el de la máquina local
+      - REDIS_PORT=6379
       - JWT_SECRET=${JWT_SECRET:?definir JWT_SECRET en .env}
       - RATE_LIMIT_LOGIN=${RATE_LIMIT_LOGIN}
       - RATE_LIMIT_LOGIN_WINDOW=${RATE_LIMIT_LOGIN_WINDOW}
@@ -28,6 +31,7 @@ services:
       - RATE_LIMIT_REGISTER_WINDOW=${RATE_LIMIT_REGISTER_WINDOW}
       - RATE_LIMIT_RECOMMENDATIONS=${RATE_LIMIT_RECOMMENDATIONS}
       - RATE_LIMIT_RECOMMENDATIONS_WINDOW=${RATE_LIMIT_RECOMMENDATIONS_WINDOW}
+      - RATE_LIMIT_GROQ=${RATE_LIMIT_GROQ:-10}
 
   db:
     image: postgres:15
@@ -39,12 +43,22 @@ services:
       - POSTGRES_DB=${DB_NAME}
     volumes:
       - pg_data:/var/lib/postgresql/data
-      
+    healthcheck:
+      # Por TCP: durante la inicialización Postgres solo atiende por socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   redis:
     image: redis:7-alpine
     ports:
       - "127.0.0.1:${REDIS_PORT}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
 volumes:
   pg_data:

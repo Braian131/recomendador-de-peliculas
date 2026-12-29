@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 
 	"microservicio-peliculas/internal/config"
@@ -55,11 +56,10 @@ func main() {
 
 	// Configurar proxies de confianza desde variable de entorno
 	// Formato: comas separadas (ej. "127.0.0.1,::1"), vacío si ningún proxy
-	trusted := os.Getenv("GIN_TRUSTED_PROXIES")
-	if trusted == "" {
-		r.SetTrustedProxies([]string{})
-	} else {
-		r.SetTrustedProxies([]string{trusted})
+	trusted := strings.FieldsFunc(os.Getenv("GIN_TRUSTED_PROXIES"), func(c rune) bool { return c == ',' || c == ' ' })
+	if err := r.SetTrustedProxies(trusted); err != nil {
+		slog.Error("GIN_TRUSTED_PROXIES inválido", "error", err)
+		os.Exit(1)
 	}
 
 	// Rate limiting global para auth endpoints
@@ -150,8 +150,11 @@ func main() {
 	// Middleware de autenticación JWT - protege las rutas siguientes
 	r.Use(auth)
 
-	// Rate limiting para recomendaciones por usuario
-	r.GET("/recommendations/new", middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow), handlers.RecommendationsNew)
+	// Rate limiting para recomendaciones: por usuario y, para no pasar el límite de Groq, en total
+	r.POST("/recommendations",
+		middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow),
+		middleware.GlobalRateLimit(config.Cfg.RateLimitGroq, time.Minute),
+		handlers.RecommendationsNew)
 
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)

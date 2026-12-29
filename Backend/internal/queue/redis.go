@@ -17,31 +17,25 @@ import (
 	"microservicio-peliculas/internal/services"
 )
 
+// workers es la cantidad de recomendaciones que se procesan a la vez.
+const workers = 4
+
 func StartWorker() {
-	go func() {
-		rdb := config.GetRedis()
-		if rdb == nil {
-			slog.Info("Redis no disponible, intentando reconectar...")
-			for rdb == nil {
-				time.Sleep(5 * time.Second)
-				rdb = config.GetRedis()
-			}
-			slog.Info("Redis reconectado exitosamente")
-		}
+	rdb := config.GetRedis()
+	db := config.GetDB()
+	groqSvc := services.NewGroqService()
 
-		groqSvc := services.NewGroqService()
-		db := config.GetDB()
-
-		healthTicker := time.NewTicker(60 * time.Second)
-		defer healthTicker.Stop()
-
-		for {
-			select {
-			case <-healthTicker.C:
-				performHealthCheck(rdb, db)
-			default:
+	for range workers {
+		go func() {
+			for {
 				processQueue(context.Background(), rdb, groqSvc, db)
 			}
+		}()
+	}
+
+	go func() {
+		for range time.Tick(60 * time.Second) {
+			performHealthCheck(rdb, db)
 		}
 	}()
 }
@@ -116,9 +110,14 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 
 	lockKey := "lock:reco:" + strconv.FormatUint(uint64(userID), 10)
 	lockAcquired, lockErr := rdb.SetNX(context.Background(), lockKey, jobID, 5*time.Minute).Result()
-	if lockErr != nil || !lockAcquired {
-		slog.Warn("No se pudo adquirir lock", "user_id", userID, "job_id", jobID)
-		failJob(rdb, jobID, "ya hay una recomendación en curso")
+	if lockErr != nil {
+		slog.Error("Error adquiriendo lock", "user_id", userID, "job_id", jobID, "error", lockErr)
+		failJob(rdb, jobID, "error generando recomendación")
+		return
+	}
+	if !lockAcquired {
+		slog.Warn("Ya hay una recomendación en curso", "user_id", userID, "job_id", jobID)
+		failJob(rdb, jobID, services.ErrRecommendationInProgress.Error())
 		return
 	}
 	defer rdb.Del(context.Background(), lockKey)
@@ -172,7 +171,11 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	}
 	if err != nil {
 		slog.Error("Groq error", "job_id", jobID, "error", err)
-		failJob(rdb, jobID, "error consultando el modelo de IA")
+		reason := "error consultando el modelo de IA"
+		if errors.Is(err, services.ErrGroqRateLimited) {
+			reason = err.Error()
+		}
+		failJob(rdb, jobID, reason)
 		return
 	}
 
@@ -204,23 +207,10 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 			continue
 		}
 
-		var movie models.Movie
-		if db != nil {
-			if result := db.Where("tmdb_id = ?", tmdbID).First(&movie); result.Error != nil {
-				movie = models.Movie{
-					TMDBID:     tmdbID,
-					Title:      tmdbMovie.Title,
-					PosterPath: tmdbMovie.PosterPath,
-				}
-				if result := db.Create(&movie); result.Error != nil {
-					slog.Error("Error creando Movie", "movie_title", movieTitle, "error", result.Error)
-					continue
-				}
-			} else {
-				if movie.PosterPath == "" && tmdbMovie.PosterPath != "" {
-					db.Model(&movie).Update("poster_path", tmdbMovie.PosterPath)
-				}
-			}
+		movie, err := services.FindOrCreateMovie(db, tmdbID, tmdbMovie.Title, tmdbMovie.PosterPath)
+		if err != nil {
+			slog.Error("Error guardando Movie", "movie_title", movieTitle, "error", err)
+			continue
 		}
 
 		var existing models.Recommendation

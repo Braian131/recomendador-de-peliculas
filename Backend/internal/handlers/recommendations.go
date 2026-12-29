@@ -31,7 +31,7 @@ func RecommendationsHistory(c *gin.Context) {
 	c.JSON(http.StatusOK, recommendations)
 }
 
-// GET /recommendations/new - Genera nueva recomendación y espera resultado (long-polling)
+// POST /recommendations - Genera nueva recomendación y espera resultado (long-polling)
 func RecommendationsNew(c *gin.Context) {
 	userID, _ := c.Get("user_id")
 	if userID == nil {
@@ -104,7 +104,14 @@ func RecommendationsNew(c *gin.Context) {
 				c.JSON(http.StatusOK, rec)
 				return
 			case "failed":
-				c.JSON(http.StatusInternalServerError, gin.H{"error": pubSubMsg.Error})
+				code := http.StatusInternalServerError
+				switch pubSubMsg.Error {
+				case services.ErrRecommendationInProgress.Error():
+					code = http.StatusConflict
+				case services.ErrGroqRateLimited.Error():
+					code = http.StatusTooManyRequests
+				}
+				c.JSON(code, gin.H{"error": pubSubMsg.Error})
 				return
 			default:
 				rec, _ := services.GetRecommendationByJobID(jobID, userIDUint)

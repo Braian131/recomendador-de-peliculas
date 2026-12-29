@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:movie_app/core/constants/api_constants.dart';
-import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/core/network/dio_client.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 
@@ -19,7 +18,7 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
   @override
   Future<List<MovieEntity>> getFavoriteMovies() async {
     try {
-      final response = await _dio.get(ApiConstants.favoritesGetEndpoint);
+      final response = await _dio.get(ApiConstants.favoritesEndpoint);
       if (response.data is List) {
         return (response.data as List)
             .map((json) => MovieEntity.favoriteFromMap(json))
@@ -27,7 +26,7 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
       }
       return [];
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      throw mapDioException(e);
     }
   }
 
@@ -35,48 +34,26 @@ class FavoriteRemoteDataSourceImpl implements FavoriteRemoteDataSource {
   Future<void> addFavorite(MovieEntity movie) async {
     try {
       await _dio.post(
-        ApiConstants.favoritesPostEndpoint,
+        ApiConstants.favoritesEndpoint,
         data: {
           'tmdb_id': movie.id,
         },
       );
     } on DioException catch (e) {
-      throw _mapDioException(e);
+      // Ya estaba guardada: el resultado es el que se pidió
+      if (e.response?.statusCode == 409) return;
+      throw mapDioException(e);
     }
   }
 
   @override
   Future<void> removeFavorite(int movieId) async {
     try {
-      await _dio.delete('${ApiConstants.favoritesPostEndpoint}/$movieId');
+      await _dio.delete('${ApiConstants.favoritesEndpoint}/$movieId');
     } on DioException catch (e) {
-      throw _mapDioException(e);
-    }
-  }
-
-  Exception _mapDioException(DioException e) {
-    final statusCode = e.response?.statusCode;
-    final message = e.response?.data?['message'] ?? e.response?.data?['error'] ?? e.message ?? 'Error desconocido';
-    
-    switch (statusCode) {
-      case 401:
-        return AuthException(message);
-      case 400:
-      case 404:
-      case 409:
-      case 422:
-      case 500:
-      case 502:
-      case 503:
-        return ServerException(message, e, statusCode);
-      default:
-        if (e.type == DioExceptionType.connectionTimeout ||
-            e.type == DioExceptionType.receiveTimeout ||
-            e.type == DioExceptionType.sendTimeout ||
-            e.type == DioExceptionType.connectionError) {
-          return NetworkException(message, e);
-        }
-        return ServerException(message, e, statusCode);
+      // Ya no estaba guardada
+      if (e.response?.statusCode == 404) return;
+      throw mapDioException(e);
     }
   }
 }

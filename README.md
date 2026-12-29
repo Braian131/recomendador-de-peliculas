@@ -4,7 +4,9 @@ Este repositorio contiene el código fuente de un sistema de recomendación de p
 
 El backend es una API monolítica con un worker en segundo plano, e integra un LLM (mediante la API de Groq) que genera recomendaciones a partir de las películas favoritas de cada usuario.
 
-![Inicio de la app, con la película destacada y las tendencias de la semana](docs/inicio.jpg)
+<p align="center">
+  <img src="docs/demo.gif" alt="Demo: se busca una película, se guarda en favoritos, se pide una recomendación y se abre su detalle">
+</p>
 
 <img src="docs/para-vos.jpg" width="49%" alt="Pantalla Para vos, con las recomendaciones generadas"> <img src="docs/detalle.jpg" width="49%" alt="Detalle de Regreso al Futuro: Parte III">
 
@@ -26,19 +28,29 @@ El backend es una API monolítica con un worker en segundo plano, e integra un L
 
 ```mermaid
 flowchart LR
-    F[Cliente Flutter] <-->|HTTP + JWT| A[API en Go]
-    A <--> P[(PostgreSQL)]
-    A -->|búsqueda y detalles| T[TMDB]
-    A -->|1. encola el trabajo| R[(Redis)]
-    R -->|2. entrega el trabajo| W[Worker]
-    W -->|3. pide títulos| G[Groq]
-    W -->|4. busca la película| T
-    W -->|5. guarda el resultado| P
-    W -->|6. avisa que terminó| R
-    R -->|7. notifica| A
+    App["App Flutter"]
+
+    subgraph Backend["Backend en Go"]
+        direction LR
+        API["API"] -->|encola el pedido| Cola[("Cola en Redis")]
+        Cola --> Worker["Worker"]
+    end
+
+    App <--> API
+    Worker -->|pide un título| Groq["Groq (LLM)"]
+    Worker -->|busca la película| TMDB["TMDB"]
+    Worker -->|guarda el resultado| DB[("PostgreSQL")]
+
+    classDef app fill:#1D3B57,stroke:#8CC8E8,color:#FFFFFF
+    classDef externo fill:#B0303F,stroke:#C03B4B,color:#FFFFFF
+    classDef datos fill:#313638,stroke:#93C7C1,color:#FFFFFF
+    class App,API,Worker app
+    class Groq,TMDB externo
+    class Cola,DB datos
+    style Backend fill:transparent,stroke:#7E9DB5
 ```
 
-La API y el worker corren en el mismo proceso. La petición del cliente queda abierta hasta que el worker avisa que terminó, con un máximo de 60 segundos.
+La API encola el pedido y lo deja abierto. El worker, que corre en el mismo proceso y atiende hasta cuatro pedidos a la vez, le pide un título a Groq según los favoritos del usuario, busca la película en TMDB, la guarda y avisa por Redis. Ahí la API le responde a la app; si pasan 60 segundos sin resultado, devuelve un error.
 
 ---
 
@@ -102,6 +114,7 @@ Los puertos por defecto se cambian en `Backend/.env`. Después hay que volver a 
 * **Cliente web (3000):** el backend solo acepta pedidos web desde los orígenes de `CORS_ALLOWED_ORIGINS`. Para usar otro puerto, modificar esa variable (admite varios orígenes separados por comas) y pasar el mismo puerto en `--web-port`.
 * **API (8080):** modificar `PORT` e indicarle la nueva dirección al cliente al ejecutarlo o compilarlo, por ejemplo con `--dart-define=API_BASE_URL=http://localhost:9000`.
 * **PostgreSQL (5432):** si ya hay otro PostgreSQL usando ese puerto, modificar `POSTGRES_PORT`, por ejemplo a `5434`. No hace falta cambiar nada más.
+* **Redis (6379):** igual que PostgreSQL, con `REDIS_PORT`.
 
 ---
 

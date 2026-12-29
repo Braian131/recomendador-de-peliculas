@@ -49,7 +49,7 @@ DELETE http://localhost:8080/favorites/13863
 Authorization: Bearer {{login.response.body.token}}
 
 ### Solicitar recomendaciones nuevas (Groq)
-GET http://localhost:8080/recommendations/new
+POST http://localhost:8080/recommendations
 Authorization: Bearer {{login.response.body.token}}
 
 ### Historial de recomendaciones

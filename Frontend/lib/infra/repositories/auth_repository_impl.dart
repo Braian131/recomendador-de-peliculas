@@ -38,21 +38,6 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<void> logout() async {
-    try {
-      await sharedPreferences.clearToken();
-    } on Exception catch (e) {
-      throw mapExceptionToFailure(e);
-    }
-  }
-
-  @override
-  bool get isLoggedIn {
-    final token = sharedPreferences.getToken();
-    return token.isNotEmpty;
-  }
-
-  @override
   Future<List<MovieEntity>> searchMovies(String query) async {
     try {
       return await _dataSource.searchMovies(query);
@@ -65,24 +50,6 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<List<MovieEntity>> getTrendingMovies() async {
     try {
       return await _dataSource.getTrendingMovies();
-    } on Exception catch (e) {
-      throw mapExceptionToFailure(e);
-    }
-  }
-
-  @override
-  Future<void> toggleFavoriteMovie(MovieEntity movie) async {
-    try {
-      await _dataSource.toggleFavoriteMovie(movie);
-    } on Exception catch (e) {
-      throw mapExceptionToFailure(e);
-    }
-  }
-
-  @override
-  Future<List<MovieEntity>> getFavoriteMovies() async {
-    try {
-      return await _dataSource.getFavoriteMovies();
     } on Exception catch (e) {
       throw mapExceptionToFailure(e);
     }

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:movie_app/core/providers.dart';
-import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/core/theme/app_colors.dart';
 import 'package:movie_app/core/theme/app_theme.dart';
 import 'package:movie_app/core/utils/app_utils.dart';
@@ -27,13 +26,12 @@ class MovieDetailPage extends ConsumerWidget {
       context.push('/auth/login', extra: {'returnTo': 'movieDetail', 'movieId': movieId});
       return;
     }
-    try {
-      await ref.read(toggleFavoriteUsecaseProvider)(movieId, movie.favorite);
-    } catch (e) {
-      SnackbarService.showError('No se pudo actualizar “${movie.title}”: $e. Probá de nuevo.');
-      return;
-    }
-    if (context.mounted) refreshFavorites(ref, movieId);
+    await changeFavorite(
+      context,
+      movieId: movieId,
+      title: movie.title,
+      send: () => ref.read(toggleFavoriteUsecaseProvider)(movieId, movie.favorite),
+    );
   }
 
   @override
@@ -74,7 +72,7 @@ class MovieDetailPage extends ConsumerWidget {
   /// Sin imagen ancha se usa el afiche, aunque se recorte.
   String? _imageUrl(MovieDetailEntity movie) {
     if ((movie.backdropPath ?? '').isNotEmpty) return ImageUtils.getBackdropUrl(movie.backdropPath!);
-    if ((movie.posterPath ?? '').isNotEmpty) return ImageUtils.getPosterUrl(movie.posterPath);
+    if ((movie.posterPath ?? '').isNotEmpty) return ImageUtils.getPosterUrl(movie.posterPath!);
     return null;
   }
 }

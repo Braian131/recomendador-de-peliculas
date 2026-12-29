@@ -1,5 +1,8 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:movie_app/core/errors/app_error.dart';
 import 'package:movie_app/core/providers.dart';
+import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -14,18 +17,46 @@ final favoritesProvider =
   return FavoritesStateNotifier(repository: ref.watch(favoriteRepositoryProvider))..loadFavorites();
 });
 
-/// Actualiza las demás pantallas después de guardar o quitar un favorito.
+final _saving = <int>{};
+
+/// Guarda o quita un favorito con [send] y actualiza las demás pantallas.
+/// Ignora los toques repetidos mientras el pedido está en curso.
 /// [except] es la lista que hizo el cambio, que ya lo muestra.
-void refreshFavorites(WidgetRef ref, int movieId, {ProviderOrFamily? except}) {
+Future<void> changeFavorite(
+  BuildContext context, {
+  required int movieId,
+  required String title,
+  required Future<void> Function() send,
+  ProviderOrFamily? except,
+}) async {
+  if (!_saving.add(movieId)) return;
+  // El ref de la pantalla deja de servir si se cierra antes de la respuesta
+  final container = ProviderScope.containerOf(context, listen: false);
+  try {
+    await send();
+  } catch (e) {
+    // Si venció la sesión, ya se avisó al cerrarla
+    if (e is! AuthFailure) {
+      SnackbarService.showError('No se pudo actualizar “$title”: $e. Probá de nuevo.');
+    }
+    return;
+  } finally {
+    _saving.remove(movieId);
+  }
+  // Si la pantalla se cerró, su lista puede haberse vuelto a pedir antes del cambio
+  _refreshFavorites(container, movieId, except: context.mounted ? except : null);
+}
+
+void _refreshFavorites(ProviderContainer container, int movieId, {ProviderOrFamily? except}) {
   for (final provider in <ProviderOrFamily>[
     trendingProvider,
     favoritesProvider,
     recommendationsProvider,
     movieDetailProvider(movieId),
   ]) {
-    if (provider != except) ref.invalidate(provider);
+    if (provider != except) container.invalidate(provider);
   }
-  ref.read(homeProvider.notifier).refresh();
+  container.read(homeProvider.notifier).refresh();
 }
 
 class FavoritesStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {

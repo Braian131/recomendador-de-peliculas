@@ -110,7 +110,7 @@ class _PosterTile extends StatelessWidget {
             Expanded(
               child: _PosterFrame(
                 child: PosterImage(
-                  url: hasPoster ? ImageUtils.getPosterUrl(movie.posterPath) : null,
+                  url: hasPoster ? ImageUtils.getPosterUrl(movie.posterPath!) : null,
                   cacheWidth: 400,
                 ),
               ),

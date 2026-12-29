@@ -14,7 +14,10 @@ import (
 	"microservicio-peliculas/internal/config"
 )
 
-var ErrMissingAPIKey = errors.New("GROQ_API_KEY no configurada")
+var (
+	ErrMissingAPIKey   = errors.New("GROQ_API_KEY no configurada")
+	ErrGroqRateLimited = errors.New("hay muchos pedidos en este momento, probá más tarde")
+)
 
 type GroqService struct {
 	apiKey string
@@ -76,6 +79,10 @@ func (s *GroqService) complete(prompt string) (string, error) {
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode == http.StatusTooManyRequests {
+		slog.Warn("groq_rate_limited", "retry_after", resp.Header.Get("Retry-After"))
+		return "", ErrGroqRateLimited
+	}
 	if resp.StatusCode != http.StatusOK {
 		slog.Error("groq_bad_status", "status", resp.StatusCode)
 		return "", fmt.Errorf("groq API returned status %d", resp.StatusCode)

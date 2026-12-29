@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/domain/entities/movie_entity.dart';
-import 'package:movie_app/domain/repositories/auth_repository_interface.dart';
 import 'package:movie_app/domain/repositories/favorite_repository_interface.dart';
 import 'package:movie_app/domain/usecases/search_usecase.dart';
 import 'package:movie_app/features/auth/auth_provider.dart';
@@ -12,40 +11,40 @@ final trendingProvider = FutureProvider<List<MovieEntity>>((ref) {
   return ref.watch(authRepositoryProvider).getTrendingMovies();
 });
 
-final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>>>((ref) {
+/// Resultados de la búsqueda, o null si todavía no hubo ninguna.
+final homeProvider = StateNotifierProvider<HomeStateNotifier, AsyncValue<List<MovieEntity>?>>((ref) {
   final searchUsecase = ref.watch(searchUsecaseProvider);
-  final authRepository = ref.watch(authRepositoryProvider);
   final favoriteRepository = ref.watch(favoriteRepositoryProvider);
   return HomeStateNotifier(
     searchUsecase: searchUsecase,
-    authRepository: authRepository,
     favoriteRepository: favoriteRepository,
   );
 });
 
-class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
+class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>?>> {
   final SearchUsecase _searchUsecase;
   final FavoriteRepository _favoriteRepository;
   String _query = '';
 
+  /// La búsqueda que se ve en pantalla, que puede ser anterior a la que está en curso.
+  String shownQuery = '';
+
   HomeStateNotifier({
     required SearchUsecase searchUsecase,
-    required AuthRepository authRepository,
     required FavoriteRepository favoriteRepository,
   })  : _searchUsecase = searchUsecase,
         _favoriteRepository = favoriteRepository,
-        super(const AsyncValue.data([]));
+        super(const AsyncValue.data(null));
 
   Future<void> searchMovies(String query) async {
     _query = query.trim();
     if (_query.isEmpty) {
-      state = const AsyncValue.data([]);
+      state = const AsyncValue.data(null);
       return;
     }
 
-    // Con resultados en pantalla, se dejan hasta que lleguen los nuevos
-    const loading = AsyncLoading<List<MovieEntity>>();
-    state = (state.valueOrNull ?? []).isEmpty ? loading : loading.copyWithPrevious(state);
+    // Lo que mostró la búsqueda anterior se deja hasta que llegue la nueva
+    state = const AsyncLoading<List<MovieEntity>?>().copyWithPrevious(state);
     await refresh();
   }
 
@@ -56,30 +55,30 @@ class HomeStateNotifier extends StateNotifier<AsyncValue<List<MovieEntity>>> {
 
     final results = await AsyncValue.guard(() => _searchUsecase(query));
     // Una respuesta vieja no debe pisar la búsqueda actual
-    if (mounted && query == _query) state = results;
+    if (mounted && query == _query) {
+      shownQuery = query;
+      state = results;
+    }
   }
 
   Future<void> toggleFavorite(MovieEntity movie) async {
-    final currentMovies = state.value ?? [];
-    final index = currentMovies.indexWhere((m) => m.id == movie.id);
-    if (index == -1) return;
-
-    final currentMovie = currentMovies[index];
-    final isFavorite = currentMovie.isFavorite;
-    final updatedMovie = currentMovie.copyWith(isFavorite: !isFavorite);
-    final updatedMovies = [...currentMovies];
-    updatedMovies[index] = updatedMovie;
-    state = AsyncValue.data(updatedMovies);
-
+    _setFavorite(movie.id, !movie.isFavorite);
     try {
-      if (isFavorite) {
+      if (movie.isFavorite) {
         await _favoriteRepository.removeFavorite(movie.id);
       } else {
         await _favoriteRepository.addFavorite(movie);
       }
     } catch (e) {
-      state = AsyncValue.data(currentMovies);
+      _setFavorite(movie.id, movie.isFavorite);
       rethrow;
     }
+  }
+
+  void _setFavorite(int id, bool isFavorite) {
+    if (!mounted) return;
+    state = state.whenData(
+      (movies) => movies?.map((m) => m.id == id ? m.copyWith(isFavorite: isFavorite) : m).toList(),
+    );
   }
 }

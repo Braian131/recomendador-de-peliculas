@@ -47,7 +47,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         if (returnTo == 'movieDetail' && movieId != null) {
           context.go('/movie/$movieId');
         } else if (targetTab != null) {
-          const routes = ['/home', '/favorites', '/recommendations', '/profile'];
+          const routes = ['/home', '/favorites', '/recommendations'];
           if (targetTab >= 0 && targetTab < routes.length) {
             context.go(routes[targetTab]);
           } else {
