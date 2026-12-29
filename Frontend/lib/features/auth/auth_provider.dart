@@ -1,17 +1,29 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:movie_app/core/providers.dart';
 import 'package:movie_app/core/cache/shared_preferences_helper.dart';
+import 'package:movie_app/core/network/dio_client.dart';
+import 'package:movie_app/core/services/snackbar_service.dart';
 import 'package:movie_app/domain/entities/user_entity.dart';
 import 'package:movie_app/domain/usecases/login_usecase.dart';
 import 'package:movie_app/domain/usecases/register_usecase.dart';
 
 final authProvider = StateNotifierProvider<AuthStateNotifier, AuthState>((ref) {
   final sharedPreferences = ref.watch(sharedPreferencesProvider);
-  return AuthStateNotifier(
+  final notifier = AuthStateNotifier(
     loginUsecase: ref.watch(loginUsecaseProvider),
     registerUsecase: ref.watch(registerUsecaseProvider),
     sharedPreferences: sharedPreferences,
   );
+  void expire() {
+    notifier.logout();
+    SnackbarService.showError('Tu sesión venció. Volvé a iniciar sesión.');
+  }
+
+  onSessionExpired = expire;
+  ref.onDispose(() {
+    if (onSessionExpired == expire) onSessionExpired = null;
+  });
+  return notifier;
 });
 
 class AuthStateNotifier extends StateNotifier<AuthState> {
@@ -26,7 +38,16 @@ class AuthStateNotifier extends StateNotifier<AuthState> {
   })  : _loginUsecase = loginUsecase,
         _registerUsecase = registerUsecase,
         _sharedPreferences = sharedPreferences,
-        super(const AuthState.unauthenticated());
+        super(_restore(sharedPreferences));
+
+  static AuthState _restore(SharedPreferencesHelper sharedPreferences) {
+    final token = sharedPreferences.getToken();
+    if (token.isEmpty) return const AuthState.unauthenticated();
+    final user = UserEntity.fromToken(token);
+    if (user != null) return AuthState.authenticated(user);
+    sharedPreferences.clearToken();
+    return const AuthState.unauthenticated();
+  }
 
   Future<void> login(String username, String password) async {
     state = const AuthState.loading();

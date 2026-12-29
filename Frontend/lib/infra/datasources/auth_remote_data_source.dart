@@ -10,8 +10,6 @@ abstract class AuthRemoteDataSource {
   Future<UserEntity> register(String username, String password);
   Future<List<MovieEntity>> searchMovies(String query);
   Future<List<MovieEntity>> getTrendingMovies();
-  Future<void> toggleFavoriteMovie(MovieEntity movie);
-  Future<List<MovieEntity>> getFavoriteMovies();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -56,35 +54,6 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<List<MovieEntity>> _getMovies(String path, [Map<String, dynamic>? queryParameters]) async {
     try {
       final response = await _dio.get(path, queryParameters: queryParameters);
-      if (response.data is List) {
-        return (response.data as List).map((json) => MovieEntity.fromJson(json)).toList();
-      }
-      return [];
-    } on DioException catch (e) {
-      throw _mapDioException(e);
-    }
-  }
-
-  @override
-  Future<void> toggleFavoriteMovie(MovieEntity movie) async {
-    try {
-      await _dio.post(
-        ApiConstants.favoritesPostEndpoint,
-        data: {
-          'tmdb_id': movie.id,
-        },
-      );
-    } on DioException catch (e) {
-      throw _mapDioException(e);
-    }
-  }
-
-  @override
-  Future<List<MovieEntity>> getFavoriteMovies() async {
-    try {
-      final response = await _dio.get(
-        ApiConstants.favoritesGetEndpoint,
-      );
       if (response.data is List) {
         return (response.data as List).map((json) => MovieEntity.fromJson(json)).toList();
       }

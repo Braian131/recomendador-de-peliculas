@@ -7,9 +7,6 @@ class SharedPreferencesHelper {
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     _token = _prefs.getString('auth_token') ?? '';
-    // Clear token on every app start
-    _token = '';
-    _prefs.remove('auth_token');
   }
 
   Future<void> saveToken(String token) async {
