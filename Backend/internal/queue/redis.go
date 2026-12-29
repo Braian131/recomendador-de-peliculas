@@ -171,7 +171,11 @@ func processRecommendation(jobID string, userID uint, rdb *redis.Client, groqSvc
 	}
 	if err != nil {
 		slog.Error("Groq error", "job_id", jobID, "error", err)
-		failJob(rdb, jobID, "error consultando el modelo de IA")
+		reason := "error consultando el modelo de IA"
+		if errors.Is(err, services.ErrGroqRateLimited) {
+			reason = err.Error()
+		}
+		failJob(rdb, jobID, reason)
 		return
 	}
 

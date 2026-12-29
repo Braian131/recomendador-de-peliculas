@@ -70,6 +70,23 @@ func UserRateLimit(limit int, window time.Duration) gin.HandlerFunc {
 	}
 }
 
+// GlobalRateLimit limita el total de pedidos, sin distinguir quién los hace.
+func GlobalRateLimit(limit int, window time.Duration) gin.HandlerFunc {
+	limiter := NewRateLimiter(limit, window)
+
+	return func(c *gin.Context) {
+		if !limiter.Allow("global") {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{
+				"error":       "rate limit exceeded",
+				"message":     "hay muchos pedidos en este momento, probá en un minuto",
+				"retry_after": int(window.Seconds()),
+			})
+			return
+		}
+		c.Next()
+	}
+}
+
 func IPRateLimit(limit int, window time.Duration) gin.HandlerFunc {
 	limiter := NewRateLimiter(limit, window)
 

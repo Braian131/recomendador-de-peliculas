@@ -105,8 +105,11 @@ func RecommendationsNew(c *gin.Context) {
 				return
 			case "failed":
 				code := http.StatusInternalServerError
-				if pubSubMsg.Error == services.ErrRecommendationInProgress.Error() {
+				switch pubSubMsg.Error {
+				case services.ErrRecommendationInProgress.Error():
 					code = http.StatusConflict
+				case services.ErrGroqRateLimited.Error():
+					code = http.StatusTooManyRequests
 				}
 				c.JSON(code, gin.H{"error": pubSubMsg.Error})
 				return

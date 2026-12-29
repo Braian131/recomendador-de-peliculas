@@ -163,6 +163,13 @@ func TestRecommendationsNew_GroqErrorIsReportedWithoutWaiting(t *testing.T) {
 	assert.Less(t, elapsed, 10*time.Second)
 }
 
+func TestRecommendationsNew_GroqRateLimitIsReported(t *testing.T) {
+	w, _ := requestRecommendation(t, newUser(t).ID, http.StatusTooManyRequests)
+
+	assert.Equal(t, http.StatusTooManyRequests, w.Code)
+	assert.Contains(t, w.Body.String(), services.ErrGroqRateLimited.Error())
+}
+
 func TestRecommendationsNew_LockedUserIsReported(t *testing.T) {
 	user := newUser(t)
 	lock := fmt.Sprintf("lock:reco:%d", user.ID)
