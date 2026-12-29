@@ -150,8 +150,11 @@ func main() {
 	// Middleware de autenticación JWT - protege las rutas siguientes
 	r.Use(auth)
 
-	// Rate limiting para recomendaciones por usuario
-	r.POST("/recommendations", middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow), handlers.RecommendationsNew)
+	// Rate limiting para recomendaciones: por usuario y, para no pasar el límite de Groq, en total
+	r.POST("/recommendations",
+		middleware.UserRateLimit(config.Cfg.RateLimitRecommendations, config.Cfg.RateLimitRecommendationsWindow),
+		middleware.GlobalRateLimit(config.Cfg.RateLimitGroq, time.Minute),
+		handlers.RecommendationsNew)
 
 	// Rutas de favoritos
 	r.GET("/favorites", handlers.ListFavorites)

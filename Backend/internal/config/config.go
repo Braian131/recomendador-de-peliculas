@@ -38,6 +38,7 @@ type AppConfig struct {
 	RateLimitRegisterWindow        time.Duration
 	RateLimitRecommendations       int
 	RateLimitRecommendationsWindow time.Duration
+	RateLimitGroq                  int // por minuto, entre todos los usuarios
 }
 
 var DB *gorm.DB
@@ -66,6 +67,7 @@ func Init() {
 		RateLimitRegisterWindow:        getEnvDuration("RATE_LIMIT_REGISTER_WINDOW", time.Minute),
 		RateLimitRecommendations:       getEnvInt("RATE_LIMIT_RECOMMENDATIONS", 50),
 		RateLimitRecommendationsWindow: getEnvDuration("RATE_LIMIT_RECOMMENDATIONS_WINDOW", time.Hour),
+		RateLimitGroq:                  getEnvInt("RATE_LIMIT_GROQ", 10),
 
 		GroqBaseURL: getEnv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
 		TMDBBaseURL: getEnv("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
