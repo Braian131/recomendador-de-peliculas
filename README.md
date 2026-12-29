@@ -16,7 +16,7 @@ El backend es una API monolítica con un worker en segundo plano, e integra un L
 
 **Frontend:**
 * **Framework:** Flutter
-* **Plataformas Soportadas:** Web y Linux (Desktop)
+* **Plataformas probadas:** Web y Linux (escritorio). Al estar hecho en Flutter, se puede llevar a Windows, Android e iOS [agregando esas plataformas](https://docs.flutter.dev/platform-integration) al proyecto.
 
 ### Cómo se genera una recomendación
 
