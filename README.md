@@ -97,6 +97,7 @@ Los puertos por defecto se cambian en `Backend/.env`. Después hay que volver a 
 
 * **Cliente web (3000):** el backend solo acepta pedidos web desde los orígenes de `CORS_ALLOWED_ORIGINS`. Para usar otro puerto, modificar esa variable (admite varios orígenes separados por comas) y pasar el mismo puerto en `--web-port`.
 * **API (8080):** modificar `PORT` e indicarle la nueva dirección al cliente al ejecutarlo o compilarlo, por ejemplo con `--dart-define=API_BASE_URL=http://localhost:9000`.
+* **PostgreSQL (5432):** si ya hay otro PostgreSQL usando ese puerto, modificar `POSTGRES_PORT`, por ejemplo a `5434`. No hace falta cambiar nada más.
 
 ---
 
