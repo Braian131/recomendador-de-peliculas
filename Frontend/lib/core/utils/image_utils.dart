@@ -7,5 +7,7 @@ class ImageUtils {
     return '$posterBaseUrl$relativePath';
   }
 
+  static String getBackdropUrl(String relativePath) => 'https://image.tmdb.org/t/p/w1280$relativePath';
+
   static const String placeholderUrl = 'assets/images/placeholder_movie.png';
 }

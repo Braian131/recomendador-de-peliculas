@@ -7,6 +7,7 @@ abstract class AuthRepository {
   Future<void> logout();
   bool get isLoggedIn;
   Future<List<MovieEntity>> searchMovies(String query);
+  Future<List<MovieEntity>> getTrendingMovies();
   Future<void> toggleFavoriteMovie(MovieEntity movie);
   Future<List<MovieEntity>> getFavoriteMovies();
 }

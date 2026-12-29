@@ -6,6 +6,7 @@ import (
 	"microservicio-peliculas/internal/models"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var (
@@ -42,7 +43,7 @@ func ListFavorites(userID uint) ([]FavoriteResponse, error) {
 		return nil, err
 	}
 
-	var response []FavoriteResponse
+	response := make([]FavoriteResponse, 0, len(favorites))
 	for _, f := range favorites {
 		response = append(response, favoriteToResponse(f))
 	}
@@ -62,8 +63,8 @@ func AddFavorite(userID uint, tmdbID int) error {
 	}
 
 	tmdbMovie, err := GetTMDBMovieByID(tmdbID)
-	if err != nil || tmdbMovie == nil {
-		return ErrMovieNotFound
+	if err != nil {
+		return err
 	}
 
 	return db.Transaction(func(tx *gorm.DB) error {
@@ -74,8 +75,14 @@ func AddFavorite(userID uint, tmdbID int) error {
 				Title:      tmdbMovie.Title,
 				PosterPath: tmdbMovie.PosterPath,
 			}
-			if err := tx.Create(&movie).Error; err != nil {
+			// Otro pedido puede haberla creado recién: en ese caso se usa la existente.
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&movie).Error; err != nil {
 				return errors.New("error guardando película")
+			}
+			if movie.ID == 0 {
+				if err := tx.Where("tmdb_id = ?", tmdbID).First(&movie).Error; err != nil {
+					return err
+				}
 			}
 		} else if movie.PosterPath == "" && tmdbMovie.PosterPath != "" {
 			if err := tx.Model(&movie).Update("poster_path", tmdbMovie.PosterPath).Error; err != nil {
@@ -92,7 +99,12 @@ func AddFavorite(userID uint, tmdbID int) error {
 			UserID:  userID,
 			MovieID: movie.ID,
 		}
-		return tx.Create(&favorite).Error
+		if err := tx.Create(&favorite).Error; errors.Is(err, gorm.ErrDuplicatedKey) {
+			return ErrAlreadyFavorite
+		} else if err != nil {
+			return err
+		}
+		return nil
 	})
 }
 
@@ -113,17 +125,4 @@ func DeleteFavorite(userID uint, tmdbID int) error {
 	}
 
 	return db.Delete(&favorite).Error
-}
-
-func CheckIfFavorite(userID uint, tmdbID int) bool {
-	db := config.GetDB()
-	if db == nil {
-		return false
-	}
-	var count int64
-	db.Model(&models.Favorite{}).
-		Joins("JOIN movies ON movies.id = favorites.movie_id").
-		Where("favorites.user_id = ? AND movies.tmdb_id = ?", userID, tmdbID).
-		Count(&count)
-	return count > 0
 }

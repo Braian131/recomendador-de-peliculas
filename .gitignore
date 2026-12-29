@@ -12,6 +12,10 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+graphify-out/
+.claude/settings.json
+*.md
+!README.md
 
 # IntelliJ related
 *.iml
@@ -43,9 +47,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-
-# Lock files
-pubspec.lock
 
 # Environment files
 .env

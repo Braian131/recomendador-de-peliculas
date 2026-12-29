@@ -1,6 +1,7 @@
 package config
 
 import (
+	"crypto/rand"
 	"microservicio-peliculas/internal/models"
 	"os"
 	"strconv"
@@ -17,30 +18,25 @@ import (
 )
 
 type AppConfig struct {
-	DatabaseURL               string
-	RedisHost                 string
-	RedisPort                 string
-	JWTSecret                 string
-	TMDBAPIKey                string
-	GROQAPIKey                string
-	GroqModel                 string
-	GroqTemperature           float64
-	TMDBLanguage              string
-	WorkerMaxRetries          int
-	WorkerRetryBackoff        time.Duration
-	CorsAllowedOrigins        []string
-	GinTrustedProxies         string
+	Port               string
+	DatabaseURL        string
+	RedisHost          string
+	RedisPort          string
+	JWTSecret          string
+	GroqModel          string
+	GroqTemperature    float64
+	CorsAllowedOrigins []string
 
 	// External API URLs (for testing)
 	GroqBaseURL string
 	TMDBBaseURL string
 
 	// Rate Limits
-	RateLimitLogin            int
-	RateLimitLoginWindow      time.Duration
-	RateLimitRegister         int
-	RateLimitRegisterWindow   time.Duration
-	RateLimitRecommendations  int
+	RateLimitLogin                 int
+	RateLimitLoginWindow           time.Duration
+	RateLimitRegister              int
+	RateLimitRegisterWindow        time.Duration
+	RateLimitRecommendations       int
 	RateLimitRecommendationsWindow time.Duration
 }
 
@@ -49,30 +45,30 @@ var Rdb *redis.Client
 var Cfg *AppConfig
 
 func Init() {
-	Cfg = &AppConfig{
-		DatabaseURL:                getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
-		RedisHost:                  getEnv("REDIS_HOST", "localhost"),
-		RedisPort:                  getEnv("REDIS_PORT", "6379"),
-		JWTSecret:                  getEnv("JWT_SECRET", "default-secret-change-in-production"),
-		TMDBAPIKey:                 os.Getenv("TMDB_API_KEY"),
-		GROQAPIKey:                 os.Getenv("GROQ_API_KEY"),
-		GroqModel:                  getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
-		GroqTemperature:            getEnvFloat("GROQ_TEMPERATURE", 0.7),
-		TMDBLanguage:               getEnv("TMDB_LANGUAGE", "es-ES"),
-		WorkerMaxRetries:           getEnvInt("WORKER_MAX_RETRIES", 3),
-		WorkerRetryBackoff:         getEnvDuration("WORKER_RETRY_BACKOFF", 2*time.Second),
-		CorsAllowedOrigins:         parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
-		GinTrustedProxies:          os.Getenv("GIN_TRUSTED_PROXIES"),
+	// Sin JWT_SECRET se usa una clave aleatoria: un valor fijo sería público y permitiría falsificar tokens.
+	if os.Getenv("JWT_SECRET") == "" {
+		log.Println("JWT_SECRET no configurada: se usa una clave temporal, las sesiones se pierden al reiniciar")
+	}
 
-		RateLimitLogin:             getEnvInt("RATE_LIMIT_LOGIN", 10),
-		RateLimitLoginWindow:       getEnvDuration("RATE_LIMIT_LOGIN_WINDOW", time.Minute),
-		RateLimitRegister:          getEnvInt("RATE_LIMIT_REGISTER", 5),
-		RateLimitRegisterWindow:    getEnvDuration("RATE_LIMIT_REGISTER_WINDOW", time.Minute),
-		RateLimitRecommendations:   getEnvInt("RATE_LIMIT_RECOMMENDATIONS", 50),
+	Cfg = &AppConfig{
+		Port:               getEnv("PORT", "8080"),
+		DatabaseURL:        getEnv("DATABASE_URL", "postgres://user:password@localhost:5432/movies?sslmode=disable"),
+		RedisHost:          getEnv("REDIS_HOST", "localhost"),
+		RedisPort:          getEnv("REDIS_PORT", "6379"),
+		JWTSecret:          getEnv("JWT_SECRET", rand.Text()),
+		GroqModel:          getEnv("GROQ_MODEL", "openai/gpt-oss-20b"),
+		GroqTemperature:    getEnvFloat("GROQ_TEMPERATURE", 0.7),
+		CorsAllowedOrigins: parseCSV(getEnv("CORS_ALLOWED_ORIGINS", "http://localhost:3000")),
+
+		RateLimitLogin:                 getEnvInt("RATE_LIMIT_LOGIN", 10),
+		RateLimitLoginWindow:           getEnvDuration("RATE_LIMIT_LOGIN_WINDOW", time.Minute),
+		RateLimitRegister:              getEnvInt("RATE_LIMIT_REGISTER", 5),
+		RateLimitRegisterWindow:        getEnvDuration("RATE_LIMIT_REGISTER_WINDOW", time.Minute),
+		RateLimitRecommendations:       getEnvInt("RATE_LIMIT_RECOMMENDATIONS", 50),
 		RateLimitRecommendationsWindow: getEnvDuration("RATE_LIMIT_RECOMMENDATIONS_WINDOW", time.Hour),
 
-		GroqBaseURL:  getEnv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
-		TMDBBaseURL:  getEnv("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
+		GroqBaseURL: getEnv("GROQ_BASE_URL", "https://api.groq.com/openai/v1"),
+		TMDBBaseURL: getEnv("TMDB_BASE_URL", "https://api.themoviedb.org/3"),
 	}
 
 	dbURL := Cfg.DatabaseURL
@@ -91,7 +87,7 @@ func Init() {
 	retryDelay := 3 * time.Second
 
 	for attempt := 1; attempt <= maxRetries; attempt++ {
-		DB, err = gorm.Open(dialector, &gorm.Config{})
+		DB, err = gorm.Open(dialector, &gorm.Config{TranslateError: true})
 		if err == nil {
 			log.Printf("Conexión a base de datos exitosa en intento %d", attempt)
 			break
@@ -107,7 +103,9 @@ func Init() {
 		panic("fallo al conectar a la base de datos después de " + string(rune('0'+maxRetries)) + " intentos: " + err.Error())
 	}
 
-	DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{})
+	if err := DB.AutoMigrate(&models.User{}, &models.Movie{}, &models.Favorite{}, &models.Recommendation{}); err != nil {
+		log.Printf("Error migrando la base de datos: %v", err)
+	}
 
 	redisAddr := Cfg.RedisHost + ":" + Cfg.RedisPort
 	Rdb = redis.NewClient(&redis.Options{

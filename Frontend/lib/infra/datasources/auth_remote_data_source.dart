@@ -9,6 +9,7 @@ abstract class AuthRemoteDataSource {
   Future<UserEntity> login(String username, String password);
   Future<UserEntity> register(String username, String password);
   Future<List<MovieEntity>> searchMovies(String query);
+  Future<List<MovieEntity>> getTrendingMovies();
   Future<void> toggleFavoriteMovie(MovieEntity movie);
   Future<List<MovieEntity>> getFavoriteMovies();
 }
@@ -46,11 +47,15 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<List<MovieEntity>> searchMovies(String query) async {
+  Future<List<MovieEntity>> searchMovies(String query) =>
+      _getMovies(ApiConstants.searchEndpoint, {'q': query});
+
+  @override
+  Future<List<MovieEntity>> getTrendingMovies() => _getMovies(ApiConstants.trendingEndpoint);
+
+  Future<List<MovieEntity>> _getMovies(String path, [Map<String, dynamic>? queryParameters]) async {
     try {
-      final response = await _dio.get(
-        '${ApiConstants.searchEndpoint}$query',
-      );
+      final response = await _dio.get(path, queryParameters: queryParameters);
       if (response.data is List) {
         return (response.data as List).map((json) => MovieEntity.fromJson(json)).toList();
       }
@@ -91,7 +96,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   Exception _mapDioException(DioException e) {
     final statusCode = e.response?.statusCode;
-    final message = e.response?.data?['message'] ?? e.message ?? 'Error desconocido';
+    final message = e.response?.data?['message'] ?? e.response?.data?['error'] ?? e.message ?? 'Error desconocido';
     
     switch (statusCode) {
       case 401:

@@ -41,9 +41,9 @@ func TestAuthMiddleware_ValidToken(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": float64(42),
+		"user_id":  float64(42),
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -64,9 +64,9 @@ func TestAuthMiddleware_ValidToken_IntClaim(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": int(99),
+		"user_id":  int(99),
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -86,9 +86,9 @@ func TestAuthMiddleware_ValidToken_Int64Claim(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": int64(123),
+		"user_id":  int64(123),
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -108,9 +108,9 @@ func TestAuthMiddleware_InvalidClaimType_String(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": "not-a-number",
+		"user_id":  "not-a-number",
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -132,7 +132,7 @@ func TestAuthMiddleware_MissingUserIDClaim(t *testing.T) {
 
 	claims := jwt.MapClaims{
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -153,9 +153,9 @@ func TestAuthMiddleware_ExpiredToken(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": float64(42),
+		"user_id":  float64(42),
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(-1 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(-1 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)
@@ -203,9 +203,9 @@ func TestOptionalAuthMiddleware_ValidToken(t *testing.T) {
 	defer cleanup()
 
 	claims := jwt.MapClaims{
-		"user_id": float64(42),
+		"user_id":  float64(42),
 		"username": "testuser",
-		"exp": jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
+		"exp":      jwt.NewNumericDate(time.Now().Add(24 * time.Hour)).Unix(),
 	}
 	tokenString, err := generateToken(claims)
 	require.NoError(t, err)

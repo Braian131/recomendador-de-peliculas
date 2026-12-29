@@ -1,15 +1,17 @@
 package handlers
 
 import (
+	"errors"
+	"log/slog"
 	"microservicio-peliculas/internal/config"
 	"microservicio-peliculas/internal/models"
 	"net/http"
 
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 
 	"github.com/gin-gonic/gin"
-	"os"
 	"time"
 )
 
@@ -34,6 +36,12 @@ func Register(c *gin.Context) {
 		return
 	}
 
+	// bcrypt no admite más de 72 bytes
+	if len(input.Password) > 72 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "password demasiado larga: máximo 72 bytes"})
+		return
+	}
+
 	// Hashear password usando bcrypt (seguridad real)
 	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(input.Password), bcrypt.DefaultCost)
 	if err != nil {
@@ -42,14 +50,9 @@ func Register(c *gin.Context) {
 	}
 	hashedPassword := string(hashedBytes)
 
-	// Verificar username único
 	db := config.GetDB()
 	if db == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "base de datos no disponible"})
-		return
-	}
-	if err := db.Unscoped().First(&models.User{}, "username = ?", input.Username).Error; err == nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "username ya existe"})
 		return
 	}
 
@@ -58,7 +61,15 @@ func Register(c *gin.Context) {
 		PasswordHash: hashedPassword,
 	}
 
-	db.Create(&user)
+	if err := db.Create(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			c.JSON(http.StatusConflict, gin.H{"error": "username ya existe"})
+			return
+		}
+		slog.Error("error creando usuario", "error", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "error creando usuario"})
+		return
+	}
 
 	token := jwt.New(jwt.SigningMethodHS256)
 	claims := token.Claims.(jwt.MapClaims)
@@ -66,14 +77,14 @@ func Register(c *gin.Context) {
 	claims["username"] = user.Username
 	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
 
-	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	tokenString, err := token.SignedString([]byte(config.Cfg.JWTSecret))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"token": tokenString,
+		"token":    tokenString,
 		"username": user.Username,
 	})
 }
@@ -108,7 +119,7 @@ func Login(c *gin.Context) {
 	claims["username"] = user.Username
 	claims["exp"] = jwt.NewNumericDate(time.Now().Add(24 * time.Hour))
 
-	tokenString, err := token.SignedString([]byte(os.Getenv("JWT_SECRET")))
+	tokenString, err := token.SignedString([]byte(config.Cfg.JWTSecret))
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "error generando token"})
 		return
