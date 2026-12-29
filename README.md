@@ -48,7 +48,7 @@ flowchart LR
     style Backend fill:transparent,stroke:#7E9DB5
 ```
 
-La API encola el pedido y lo deja abierto. El worker, que corre en el mismo proceso, le pide un título a Groq según los favoritos del usuario, busca la película en TMDB, la guarda y avisa por Redis. Ahí la API le responde a la app; si pasan 60 segundos sin resultado, devuelve un error.
+La API encola el pedido y lo deja abierto. El worker, que corre en el mismo proceso y atiende hasta cuatro pedidos a la vez, le pide un título a Groq según los favoritos del usuario, busca la película en TMDB, la guarda y avisa por Redis. Ahí la API le responde a la app; si pasan 60 segundos sin resultado, devuelve un error.
 
 ---
 
@@ -112,6 +112,7 @@ Los puertos por defecto se cambian en `Backend/.env`. Después hay que volver a 
 * **Cliente web (3000):** el backend solo acepta pedidos web desde los orígenes de `CORS_ALLOWED_ORIGINS`. Para usar otro puerto, modificar esa variable (admite varios orígenes separados por comas) y pasar el mismo puerto en `--web-port`.
 * **API (8080):** modificar `PORT` e indicarle la nueva dirección al cliente al ejecutarlo o compilarlo, por ejemplo con `--dart-define=API_BASE_URL=http://localhost:9000`.
 * **PostgreSQL (5432):** si ya hay otro PostgreSQL usando ese puerto, modificar `POSTGRES_PORT`, por ejemplo a `5434`. No hace falta cambiar nada más.
+* **Redis (6379):** igual que PostgreSQL, con `REDIS_PORT`.
 
 ---
 

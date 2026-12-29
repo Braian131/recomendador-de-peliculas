@@ -12,6 +12,8 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
+var ErrRecommendationInProgress = errors.New("ya hay una recomendación en curso")
+
 type RecommendationResponse struct {
 	ID         uint   `json:"id"`
 	Title      string `json:"title"`
